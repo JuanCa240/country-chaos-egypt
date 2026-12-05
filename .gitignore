@@ -4,9 +4,15 @@
 # Archivos temporales de Python
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
 
 # Variables de entorno y credenciales
 .env
+.env.*.local
+
+# Frontend / Node (si se usan dependencias locales)
+node_modules/
 
 # Configuración local del editor
 .vscode/

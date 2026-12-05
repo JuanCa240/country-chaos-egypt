@@ -32,7 +32,7 @@ Proyecto académico de Bases de Datos II.
 | Carpeta | Tecnologías |
 |---|---|
 | feature/backend/ | Python y FastAPI |
-| feature/frontend/ | HTML, CSS y JavaScript |
+| frontend/ | HTML, CSS y JavaScript |
 | feature/neo4j/ | Python y Cypher |
 | feature/persistence/ | Python, PostgreSQL, SQL y Redis |
 | Raíz del proyecto | YAML, configuración y documentación |
@@ -47,22 +47,12 @@ country-chaos-egypt/
 │   │
 │   ├── backend/
 │   │   ├── config/
+│   │   ├── engine/
 │   │   ├── models/
 │   │   ├── routes/
 │   │   ├── services/
 │   │   ├── main.py
 │   │   └── __init__.py
-│   │
-│   ├── frontend/
-│   │   ├── assets/
-│   │   │   ├── fonts/
-│   │   │   ├── icons/
-│   │   │   └── images/
-│   │   ├── components/
-│   │   ├── css/
-│   │   ├── js/
-│   │   ├── pages/
-│   │   └── index.html
 │   │
 │   ├── neo4j/
 │   │   ├── data/
@@ -84,6 +74,17 @@ country-chaos-egypt/
 │       │   └── __init__.py
 │       │
 │       └── __init__.py
+│
+├── frontend/
+│   ├── assets/
+│   │   ├── fonts/
+│   │   ├── icons/
+│   │   └── images/
+│   ├── components/
+│   ├── css/
+│   ├── js/
+│   ├── pages/
+│   └── index.html
 │
 ├── docs/
 ├── tests/
@@ -186,6 +187,7 @@ Abrir el archivo .env y configurar los valores locales.
 | NEO4J_PASSWORD | Contraseña propia |
 | REDIS_HOST | localhost |
 | REDIS_PORT | 6379 |
+| REDIS_DB | 0 |
 | POSTGRES_HOST | localhost |
 | POSTGRES_PORT | 5432 o puerto local |
 | POSTGRES_DB | country_chaos |
@@ -303,7 +305,7 @@ git merge origin/main
 Después de realizar modificaciones:
 
 ```powershell
-git add feature/frontend/
+git add frontend/
 git commit -m "feat(frontend): descripcion del cambio"
 git push
 ```

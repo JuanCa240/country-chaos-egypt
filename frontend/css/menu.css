@@ -1,0 +1,308 @@
+/* CONTENEDOR PRINCIPAL DEL MENÚ */
+
+.menu-principal {
+    display: grid;
+    grid-template-columns: 1fr 2.3fr;
+    align-items: center;
+
+    gap: 48px;
+    padding: 40px;
+
+    width: 100%;
+    max-width: 1440px;
+    min-height: calc(100vh - 24px);
+
+    margin: 0 auto;
+}
+
+
+/* MENÚ LATERAL  */
+
+.menu-lateral {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: var(--espaciado-grande);
+}
+
+
+/* Logo principal */
+
+.menu-logo {
+    width: 150%;
+    max-width: 390px;
+}
+
+
+/* Navegación vertical */
+
+.menu-navegacion {
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--espaciado-mediano);
+
+    width: 100%;
+    max-width: 320px;
+}
+
+
+/* Ilustración decorativa */
+
+.menu-decoracion {
+    width: 100%;
+    max-width: 260px;
+}
+
+
+/* BORDES DECORATIVOS EGIPCIOS */
+
+.borde-egipcio {
+    width: 100%;
+    height: 12px;
+
+    background: repeating-linear-gradient(
+        90deg,
+        var(--dorado) 0px,
+        var(--dorado) 16px,
+        var(--contorno) 16px,
+        var(--contorno) 32px
+    );
+}
+
+
+
+/* SECCIÓN NUEVA PARTIDA */
+
+.nueva-partida {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaciado-grande);
+
+    width: 100%;
+    min-width: 0;
+}
+
+
+/* TITULO PRINCIPAL */
+
+.titulo-seccion {
+    font-family: var(--fuente-titulos);
+    font-weight: var(--peso-titulos);
+    font-size: 32px;
+
+    color: var(--blanco);
+    text-align: left;
+
+    text-shadow: 3px 3px 0 var(--contorno);
+}
+
+/* FORMULARIO DE NUEVA PARTIDA  */
+
+.formulario-partida {
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--espaciado-grande);
+    width: 100%;
+}
+
+
+/* CUADRÍCULA DE AGENTES */
+
+.agentes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: var(--espaciado-grande);
+
+    border: none;
+    min-width: 0;
+}
+
+
+/* Texto accesible del grupo de opciones */
+
+.agentes-grid legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+
+/* TARJETAS DE AGENTES */
+
+.agente-card {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+
+    gap: var(--espaciado-mediano);
+    padding: var(--espaciado-mediano);
+
+    min-height: 140px;
+
+    background-color: var(--papiro);
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: var(--radio-grande);
+
+    box-shadow: var(--sombra-cartoon);
+
+    cursor: pointer;
+
+    transition:
+        transform var(--transicion),
+        background-color var(--transicion),
+        border-color var(--transicion);
+}
+
+
+/* Efecto al pasar el cursor */
+
+.agente-card:hover {
+    transform: translateY(-4px);
+}
+
+
+/* =========================================
+   CONTROLES RADIO
+   ========================================= */
+
+.agente-card input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+
+    opacity: 0;
+}
+
+
+/* Tarjeta seleccionada */
+
+.agente-card:has(input:checked) {
+    background-color: var(--papiro);
+    border-color: var(--contorno);
+
+    outline: 4px solid var(--dorado);
+    outline-offset: 3px;
+}
+
+/* Botones secundarios blancos*/
+.menu-navegacion .btn-secondary {
+    background-color: var(--blanco);
+}
+
+
+/* Selección mediante teclado */
+
+.agente-card:has(input:focus-visible) {
+    outline: 3px dashed var(--blanco);
+    outline-offset: 5px;
+}
+
+
+/* =========================================
+   IMÁGENES DE LOS AGENTES
+   ========================================= */
+
+.agente-icono {
+    width: 90px;
+    height: 90px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+
+/* =========================================
+   INFORMACIÓN DEL AGENTE
+   ========================================= */
+
+.agente-info {
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--espaciado-pequeno);
+    min-width: 0;
+}
+
+.agente-info h2 {
+    font-family: var(--fuente-texto);
+    font-weight: 900;
+    font-size: 24px;
+    color: var(--contorno);
+}
+
+
+/* =========================================
+   FORMULARIO INFERIOR
+   ========================================= */
+
+.formulario-inferior {
+    display: flex;
+    align-items: flex-end;
+
+    gap: var(--espaciado-mediano);
+}
+
+
+/* Contenedor del nombre */
+
+.campo-nombre {
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--espaciado-pequeno);
+
+    flex: 1;
+    min-width: 0;
+}
+
+
+/* Etiqueta del campo */
+
+.campo-nombre label {
+    color: var(--blanco);
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+
+/* Campo de texto */
+
+.campo-nombre input {
+    min-height: 52px;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+
+/* Botón continuar */
+.btn-continuar {
+    min-height: 52px;
+    font-size: 18px;
+    background-color: var(--dorado);
+}
+
+
+/* ACCESIBILIDAD - MOVIMIENTO REDUCIDO */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .agente-card {
+        transition: none;
+    }
+
+    .agente-card:hover {
+        transform: none;
+    }
+
+}

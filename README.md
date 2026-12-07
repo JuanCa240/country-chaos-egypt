@@ -61,7 +61,7 @@ country-chaos-egypt/
 │       ├── postgres/
 │       │   ├── repositories/
 │       │   ├── scripts/
-│       │   │   └── init.sql  # Pendiente de incorporación
+│       │   │   └── init.sql  
 │       │   ├── connection.py
 │       │   └── __init__.py
 │       ├── redis/

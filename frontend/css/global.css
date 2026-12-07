@@ -1,0 +1,106 @@
+/* RESET GLOBAL */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+
+/* CONFIGURACIÓN DEL DOCUMENTO */
+
+html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    font-family: var(--fuente-texto);
+    color: var(--contorno);
+
+    background: linear-gradient(
+        180deg,
+        var(--azul-principal),
+        var(--azul-secundario)
+    );
+
+    line-height: 1.5;
+}
+
+
+/* TIPOGRAFÍA GLOBAL */
+
+/* Títulos principales */
+
+h1 {
+    font-family: var(--fuente-titulos);
+    font-weight: var(--peso-titulos);
+    line-height: 1.2;
+}
+
+/* Títulos secundarios */
+
+h2,h3,h4,h5,h6 {
+    font-family: var(--fuente-titulos);
+    font-weight: var(--peso-subtitulos);
+    line-height: 1.3;
+}
+
+/* Párrafos */
+
+p {
+    line-height: 1.5;
+}
+
+
+/* IMAGENES */
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+
+/* ENLACES */
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+
+/* CONTROLES Y FORMULARIOS */
+
+button,input,select,textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+
+/* ACCESIBILIDAD */
+
+:focus-visible {
+    outline: 3px solid var(--dorado);
+    outline-offset: 4px;
+}
+
+/* Respetar preferencias de movimiento */
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}

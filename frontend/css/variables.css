@@ -1,0 +1,42 @@
+:root {
+    /* COLORES PRINCIPALES */
+    --azul-principal: #3269B7;
+    --azul-secundario: #153568;
+    --dorado: #FFCB3D;
+    --papiro: #F7E7B8;
+    --contorno: #202A30;
+    --blanco: #FFFFFF;
+    --celeste: #80D1E8;
+    --verde: #70C970;
+    --rojo: #F34D43;
+    --morado: #A164D9;
+    --naranja: #F7A33B;
+    --gris: #D9D9D9;
+
+    /* TIPOGRAFIA */
+    --fuente-titulos: "Cinzel Decorative", serif;
+    --fuente-texto: Arial, sans-serif;
+    --peso-titulos: 900;
+    --peso-subtitulos: 700;
+
+
+    /* SOMBRA */
+    --sombra-cartoon: 4px 4px 0 var(--contorno);
+
+
+    /* TRANSICION */
+    --transicion: 0.2s ease;
+
+    /* ESPACIADOS */
+    --espaciado-pequeno: 8px;
+    --espaciado-mediano: 16px;
+    --espaciado-grande:	24px;
+
+    /* BORDEADOS */
+    --grosor-borde:	3px;
+     --radio-pequeno: 8px;
+    --radio-mediano: 12px;
+    --radio-grande:	20px;
+
+}
+

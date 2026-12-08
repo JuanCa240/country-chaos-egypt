@@ -63,6 +63,10 @@ from feature.persistence.postgres.repositories.partidas_repository import (
     obtener_partida_por_id,
     registrar_avance_dia,
 )
+from feature.persistence.postgres.repositories.ranking_repository import (
+    obtener_historial_ranking,
+    obtener_ranking_partida_por_id,
+)
 
 __all__ = [
     "TIPOS_AGENTE_VALIDOS",
@@ -116,4 +120,6 @@ __all__ = [
     "actualizar_noticia",
     "eliminar_noticia",
     "eliminar_noticias_por_partida",
+    "obtener_historial_ranking",
+    "obtener_ranking_partida_por_id",
 ]

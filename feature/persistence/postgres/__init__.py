@@ -7,6 +7,10 @@ from feature.persistence.postgres.connection import (
     managed_connection,
     transaction,
 )
+from feature.persistence.postgres.repositories.ranking_repository import (
+    obtener_historial_ranking,
+    obtener_ranking_partida_por_id,
+)
 
 __all__ = [
     "check_connection",
@@ -14,4 +18,6 @@ __all__ = [
     "get_postgres_config",
     "managed_connection",
     "transaction",
+    "obtener_historial_ranking",
+    "obtener_ranking_partida_por_id",
 ]

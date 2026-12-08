@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Paciente cero | Country Chaos: Egypt</title>
+
+    <!-- Estilos globales -->
+    <link rel="stylesheet" href="../css/fonts.css">
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/components.css">
+
+    <!-- Estilos del componente -->
+    <link rel="stylesheet" href="../css/mapa-egipto.css">
+
+    <!-- Estilos de la pantalla -->
+    <link rel="stylesheet" href="../css/paciente-cero.css">
+
+    <!-- JavaScript -->
+    <script type="module" src="../js/paciente-cero.js"></script>
+
+</head>
+
+<body class="pagina-paciente-cero">
+
+    <div class="borde-egipcio"></div>
+
+    <main class="paciente-cero-principal">
+
+        <!-- Encabezado -->
+        <header class="paciente-cero-encabezado">
+
+            <h1>Selecciona el paciente cero</h1>
+
+        </header>
+
+        <!-- Contenido principal -->
+        <section class="paciente-cero-contenido">
+
+            <!-- COMPONENTE MAPA -->
+
+            <div id="mapa-egipto" class="mapa-egipto">
+
+                <!-- Ilustración original -->
+                <img
+                    src="../assets/images/maps/mapa_egipto_base.png"
+                    class="mapa-base"
+                    alt="Mapa ilustrado de Egipto"
+                    draggable="false">
+
+                <!-- Capa gráfica -->
+                <img
+                    src="../assets/images/maps/mapa-egipto.svg"
+                    class="mapa-capa-svg"
+                    alt=""
+                    aria-hidden="true">
+
+                <!-- Marcadores dinámicos -->
+                <div class="mapa-marcadores"></div>
+
+            </div>
+
+
+            <!-- PANEL LATERAL -->
+
+            <aside class="panel paciente-cero-panel">
+
+                <h2>Selección inicial</h2>
+
+                <!-- INFORMACIÓN DEL BORRADOR -->
+
+                <div class="informacion-enfermedad">
+
+                    <img
+                        id="imagen-agente"
+                        class="imagen-agente"
+                        alt="Icono del agente"
+                        hidden>
+
+                    <div class="datos-enfermedad">
+
+                        <span>Nombre de la enfermedad</span>
+
+                        <strong id="nombre-enfermedad">---</strong>
+
+                        <span>Tipo de agente</span>
+
+                        <strong id="tipo-agente">---</strong>
+
+                    </div>
+
+                </div>
+
+                <p id="ciudad-seleccionada"
+                   aria-live="polite">
+                    Ningún elemento seleccionado
+                </p>
+
+                <p>Selecciona un marcador del mapa.</p>
+
+                <button
+                    id="btn-confirmar"
+                    class="btn btn-primary"
+                    disabled>
+
+                    Confirmar selección
+
+                </button>
+
+                <a href="../index.html"
+                   class="btn btn-secondary">
+
+                    Volver al menú
+
+                </a>
+
+                <small>Datos provisionales de prueba</small>
+
+            </aside>
+
+        </section>
+
+    </main>
+
+    <div class="borde-egipcio"></div>
+
+</body>
+
+</html>

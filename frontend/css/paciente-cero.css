@@ -1,0 +1,192 @@
+/* CONTENEDOR PRINCIPAL */
+
+.paciente-cero-principal {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    gap: var(--espaciado-grande);
+
+    width: 100%;
+    max-width: 1440px;
+
+    min-height: calc(100vh - 24px);
+
+    padding: 24px 40px;
+
+    margin: 0 auto;
+}
+
+
+/* ENCABEZADO */
+
+.paciente-cero-encabezado {
+    background-color: var(--dorado);
+
+    padding: 16px 24px;
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: 50px;
+
+    box-shadow: var(--sombra-cartoon);
+    text-align: center;
+}
+
+
+/* TÍTULO */
+
+.paciente-cero-encabezado h1 {
+    font-family: var(--fuente-titulos);
+    font-weight: var(--peso-titulos);
+    font-size: 34px;
+
+    color: var(--blanco);
+
+    -webkit-text-stroke: 1.4px var(--contorno);
+
+    text-shadow:
+        2px 2px 0 var(--contorno),
+        4px 4px 0 rgba(0, 0, 0, 0.25);
+
+    letter-spacing: 1px;
+}
+
+
+/* DISTRIBUCIÓN DEL CONTENIDO */
+
+.paciente-cero-contenido {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--espaciado-grande);
+}
+
+
+/* TAMAÑO DEL MAPA */
+
+.paciente-cero-contenido .mapa-egipto {
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+
+/* PANEL LATERAL */
+
+.paciente-cero-panel {
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--espaciado-grande);
+
+    padding: 28px;
+
+    text-align: center;
+}
+
+
+/* TÍTULO DEL PANEL */
+
+.paciente-cero-panel h2 {
+    font-size: 24px;
+    color: var(--contorno);
+}
+
+
+/* ELEMENTO SELECCIONADO */
+
+#ciudad-seleccionada {
+    background-color: var(--dorado);
+
+    padding: 16px;
+
+    border: 2px solid var(--contorno);
+    border-radius: var(--radio-mediano);
+
+    font-size: 20px;
+    font-weight: 900;
+}
+
+
+/* BOTONES */
+
+.paciente-cero-panel .btn {
+    width: 100%;
+    min-height: 52px;
+}
+
+
+/* BOTÓN DESHABILITADO */
+
+.paciente-cero-panel .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* BOTÓN VOLVER */
+
+.paciente-cero-panel .btn-secondary {
+    background-color: var(--blanco);
+}
+
+/* INFORMACIÓN DE LA ENFERMEDAD */
+
+.informacion-enfermedad {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: var(--espaciado-mediano);
+
+    padding: 16px;
+
+    background-color: #FFF6DA;
+
+    border: 2px solid var(--contorno);
+    border-radius: var(--radio-mediano);
+}
+
+
+/* ICONO DEL AGENTE */
+
+.imagen-agente {
+    width: 85px;
+    height: 85px;
+
+    object-fit: contain;
+}
+
+.imagen-agente[hidden] {
+    display: none;
+}
+
+
+/* DATOS DE LA ENFERMEDAD */
+
+.datos-enfermedad {
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+
+    min-width: 0;
+    text-align: left;
+}
+
+
+/* ETIQUETAS */
+
+.datos-enfermedad span {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+
+/* VALORES */
+
+.datos-enfermedad strong {
+    font-size: 19px;
+    font-weight: 900;
+
+    overflow-wrap: anywhere;
+}

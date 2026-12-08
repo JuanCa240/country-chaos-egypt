@@ -1,0 +1,146 @@
+/* FONDO GENERAL DE LA PÁGINA HISTORIA */
+
+.pagina-historia {
+    background-image:
+        linear-gradient(rgba(21, 53, 104, 0.45), rgba(21, 53, 104, 0.45)),
+        url("../assets/images/backgrounds/fondo-desierto.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* CONTENEDOR PRINCIPAL DE HISTORIA */
+
+.historia-principal {
+    display: grid;
+    grid-template-columns: 1fr 1.7fr;
+    align-items: center;
+
+    gap: 48px;
+    padding: 40px;
+
+    width: 100%;
+    max-width: 1440px;
+    min-height: calc(100vh - 24px);
+
+    margin: 0 auto;
+}
+
+
+/* CONTENEDOR DEL PERSONAJE */
+
+.historia-personaje {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+/* ILUSTRACIÓN DE SIMÓN */
+
+.simon-imagen {
+    width: 100%;
+    max-width: 480px;
+
+    object-fit: contain;
+}
+
+
+/* COLUMNA DERECHA */
+
+.historia-contenido {
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--espaciado-grande);
+    min-width: 0;
+}
+
+
+/* ENCABEZADO PRINCIPAL */
+
+.historia-encabezado {
+    background-color: var(--dorado);
+
+    padding: 16px 24px;
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: 50px;
+
+    box-shadow: var(--sombra-cartoon);
+
+    text-align: center;
+}
+
+
+/* TÍTULO DE LA HISTORIA */
+
+.historia-encabezado h1 {
+    font-family: var(--fuente-titulos);
+    font-weight: var(--peso-titulos);
+    font-size: 34px;
+
+    color: var(--blanco);
+    -webkit-text-stroke: 1.4px var(--contorno);
+
+    text-shadow:
+        2px 2px 0 var(--contorno),
+        4px 4px 0 rgba(0, 0, 0, 0.25);
+
+    letter-spacing: 1px;
+}
+
+
+/* PANEL NARRATIVO */
+
+.historia-panel {
+    background-color: rgba(247, 231, 184, 0.96);
+
+    padding: 28px;
+
+    min-height: 130px;
+
+    border-radius: var(--radio-grande);
+    border: var(--grosor-borde) solid var(--contorno);
+    box-shadow: var(--sombra-cartoon);
+}
+
+
+/* TEXTO DE LA HISTORIA */
+
+.historia-texto {
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--espaciado-mediano);
+
+    font-family: var(--fuente-texto);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.7;
+
+    color: var(--contorno);
+}
+
+
+/* NAVEGACIÓN INFERIOR */
+
+.historia-navegacion {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+
+/* BOTÓN VOLVER */
+
+.historia-navegacion .btn {
+    width: 100%;
+    min-height: 52px;
+
+    background-color: var(--blanco);
+
+    font-size: 18px;
+    font-weight: 700;
+}

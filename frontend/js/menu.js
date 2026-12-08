@@ -28,8 +28,4 @@ formulario.addEventListener("submit", function (event) {
         "borrador",
         JSON.stringify(borrador)
     );
-
-    // Mostrar los datos en consola para comprobarlos.
-    console.log("Datos del formulario:", borrador);
-
 });

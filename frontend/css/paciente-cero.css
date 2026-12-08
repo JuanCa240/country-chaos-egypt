@@ -4,114 +4,361 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: center;
 
-    gap: var(--espaciado-grande);
+    box-sizing: border-box;
 
     width: 100%;
-    max-width: 1440px;
+    max-width: none;
 
-    min-height: calc(100vh - 24px);
-
-    padding: 24px 40px;
+    height: calc(100dvh - 24px);
 
     margin: 0 auto;
-}
-
-
-/* ENCABEZADO */
-
-.paciente-cero-encabezado {
-    background-color: var(--dorado);
-
-    padding: 16px 24px;
-
-    border: var(--grosor-borde) solid var(--contorno);
-    border-radius: 50px;
-
-    box-shadow: var(--sombra-cartoon);
-    text-align: center;
-}
-
-
-/* TÍTULO */
-
-.paciente-cero-encabezado h1 {
-    font-family: var(--fuente-titulos);
-    font-weight: var(--peso-titulos);
-    font-size: 34px;
-
-    color: var(--blanco);
-
-    -webkit-text-stroke: 1.4px var(--contorno);
-
-    text-shadow:
-        2px 2px 0 var(--contorno),
-        4px 4px 0 rgba(0, 0, 0, 0.25);
-
-    letter-spacing: 1px;
+    padding: 12px 24px;
 }
 
 
 /* DISTRIBUCIÓN DEL CONTENIDO */
-
 .paciente-cero-contenido {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+
     align-items: center;
-    gap: var(--espaciado-grande);
+
+    gap: 24px;
+
+    width: 100%;
+    height: 100%;
+
+    max-width: none;
+    min-height: 0;
 }
 
 
 /* TAMAÑO DEL MAPA */
 
 .paciente-cero-contenido .mapa-egipto {
-    max-width: 680px;
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    max-width: calc((100dvh - 56px) * 1200 / 725);
     margin: 0 auto;
 }
 
 
-/* PANEL LATERAL */
+/* IMAGEN PANORÁMICA */
+
+.paciente-cero-contenido .mapa-base {
+    display: block;
+
+    width: 100%;
+    height: auto;
+
+    aspect-ratio: 1200 / 725;
+
+    user-select: none;
+}
+
+
+/* PANEL LATERAL DERECHO */
+
+/* PANEL LATERAL DERECHO */
 
 .paciente-cero-panel {
     display: flex;
     flex-direction: column;
 
-    gap: var(--espaciado-grande);
+    gap: 9px;
 
-    padding: 28px;
+    width: 100%;
+    max-width: none;
+
+    min-width: 0;
+    min-height: 0;
+    max-height: 100%;
+
+    overflow-y: auto;
+
+    padding: 4px 6px 6px 2px;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--dorado) transparent;
+}
+
+
+/* EVITAR QUE LOS COMPONENTES SE COMPRIMAN */
+
+.paciente-cero-panel > * {
+    flex-shrink: 0;
+}
+
+
+/* ENCABEZADO PRINCIPAL */
+
+.paciente-cero-encabezado {
+    background-color: var(--dorado);
+
+    padding: 10px 14px;
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: 50px;
+
+    box-shadow: var(--sombra-cartoon);
 
     text-align: center;
 }
 
 
-/* TÍTULO DEL PANEL */
+/* TÍTULO PRINCIPAL */
 
-.paciente-cero-panel h2 {
-    font-size: 24px;
-    color: var(--contorno);
+.paciente-cero-encabezado h1 {
+    font-family: var(--fuente-titulos);
+    font-weight: var(--peso-titulos);
+
+    font-size: 28px;
+
+    color: var(--blanco);
+
+    -webkit-text-stroke: 4px #101820;
+
+    paint-order: stroke fill;
+
+    text-shadow: 2px 3px 0 #101820;
+
+    text-align: center;
+    white-space: nowrap;
+
+    line-height: 1.2;
+
+    margin: 0;
 }
 
 
-/* ELEMENTO SELECCIONADO */
+/* RESUMEN DE LA ENFERMEDAD */
 
-#ciudad-seleccionada {
-    background-color: var(--dorado);
+.info-enfermedad-resumen {
+    display: flex;
+    align-items: center;
 
-    padding: 16px;
+    gap: 12px;
+
+    padding: 10px 14px;
+
+    background-color: var(--papiro);
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: 22px;
+
+    box-shadow: var(--sombra-cartoon);
+}
+
+
+/* ICONO DEL AGENTE */
+
+.info-enfermedad-icono {
+    width: 60px;
+    height: 60px;
+
+    flex-shrink: 0;
+
+    object-fit: contain;
+}
+
+.info-enfermedad-icono[hidden] {
+    display: none;
+}
+
+
+/* INFORMACIÓN DE LA ENFERMEDAD */
+
+.info-enfermedad-texto {
+    display: flex;
+    flex-direction: column;
+
+    gap: 2px;
+
+    min-width: 0;
+}
+
+.info-etiqueta {
+    font-size: 11px;
+    font-weight: 800;
+
+    text-transform: uppercase;
+    letter-spacing: 1px;
+
+    color: #666666;
+}
+
+.info-enfermedad-texto strong {
+    font-size: 16px;
+    font-weight: 900;
+
+    color: var(--contorno);
+
+    line-height: 1.2;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* PANEL DE LA CIUDAD */
+
+.panel-ciudad {
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+
+    padding: 12px 16px;
+
+    background-color: var(--papiro);
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: var(--radio-grande);
+
+    box-shadow: var(--sombra-cartoon);
+}
+
+
+/* ETIQUETA DE LA CIUDAD */
+
+.panel-ciudad-etiqueta {
+    font-size: 12px;
+    font-weight: 800;
+
+    text-transform: uppercase;
+    letter-spacing: 1px;
+
+    color: #666666;
+}
+
+
+/* NOMBRE DE LA CIUDAD */
+
+.panel-ciudad h3 {
+    font-family: var(--fuente-texto);
+
+    font-size: 24px;
+    font-weight: 900;
+
+    color: var(--contorno);
+
+    line-height: 1.1;
+
+    overflow-wrap: anywhere;
+
+    margin: 0;
+}
+
+
+/* INFORMACIÓN GENERAL */
+
+.panel-ciudad p {
+    font-family: var(--fuente-texto);
+
+    font-size: 13px;
+    font-weight: 700;
+
+    color: #4c4c4c;
+
+    line-height: 1.3;
+
+    margin: 0;
+}
+
+
+/* ATRIBUTOS */
+
+.atributo-ciudad {
+    display: flex;
+    flex-direction: column;
+
+    gap: 2px;
+
+    margin-top: 1px;
+}
+
+
+/* NOMBRE DEL ATRIBUTO */
+
+.atributo-ciudad span {
+    font-size: 11px;
+    font-weight: 900;
+
+    text-transform: uppercase;
+    letter-spacing: 1px;
+
+    color: #555555;
+}
+
+
+/* CONTENEDOR DE LAS BARRAS */
+
+.barra-atributo {
+    width: 100%;
+    height: 14px;
+
+    background-color: var(--blanco);
 
     border: 2px solid var(--contorno);
-    border-radius: var(--radio-mediano);
+    border-radius: 999px;
 
-    font-size: 20px;
+    overflow: hidden;
+}
+
+
+/* RELLENO DE LAS BARRAS */
+
+.barra-valor {
+    height: 100%;
+    width: 0%;
+
+    border-radius: 0;
+
+    transition: width 0.25s ease;
+}
+
+
+/* COLORES DE LAS BARRAS */
+
+.barra-higiene {
+    background-color: #2fa7df;
+}
+
+.barra-agua {
+    background-color: #39b6f0;
+}
+
+.barra-hospitales {
+    background-color: #2fa84a;
+}
+
+.barra-densidad {
+    background-color: #f09a00;
+}
+
+
+/* BOTONES DEL PANEL */
+
+.paciente-cero-panel .btn {
+    width: 100%;
+    min-height: 44px;
+
+    padding: 8px 16px;
+
+    font-family: var(--fuente-texto);
+    font-size: 17px;
     font-weight: 900;
 }
 
 
-/* BOTONES */
+/* BOTÓN ATRÁS */
 
-.paciente-cero-panel .btn {
-    width: 100%;
-    min-height: 52px;
+.paciente-cero-panel .btn-secondary {
+    background-color: var(--blanco);
 }
 
 
@@ -119,74 +366,24 @@
 
 .paciente-cero-panel .btn:disabled {
     opacity: 0.5;
+
     cursor: not-allowed;
 }
 
 
-/* BOTÓN VOLVER */
+/* TEXTO OCULTO DE APOYO */
 
-.paciente-cero-panel .btn-secondary {
-    background-color: var(--blanco);
-}
-
-/* INFORMACIÓN DE LA ENFERMEDAD */
-
-.informacion-enfermedad {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    gap: var(--espaciado-mediano);
-
-    padding: 16px;
-
-    background-color: #FFF6DA;
-
-    border: 2px solid var(--contorno);
-    border-radius: var(--radio-mediano);
-}
-
-
-/* ICONO DEL AGENTE */
-
-.imagen-agente {
-    width: 85px;
-    height: 85px;
-
-    object-fit: contain;
-}
-
-.imagen-agente[hidden] {
+#ciudad-seleccionada[hidden] {
     display: none;
 }
 
 
-/* DATOS DE LA ENFERMEDAD */
+/* AVISO DE DATOS PROVISIONALES */
 
-.datos-enfermedad {
-    display: flex;
-    flex-direction: column;
+.aviso-demo {
+    font-size: 11px;
 
-    gap: 4px;
+    color: var(--blanco);
 
-    min-width: 0;
-    text-align: left;
-}
-
-
-/* ETIQUETAS */
-
-.datos-enfermedad span {
-    font-size: 13px;
-    font-weight: 700;
-}
-
-
-/* VALORES */
-
-.datos-enfermedad strong {
-    font-size: 19px;
-    font-weight: 900;
-
-    overflow-wrap: anywhere;
+    text-align: center;
 }

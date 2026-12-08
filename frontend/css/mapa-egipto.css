@@ -18,27 +18,9 @@
 
 .mapa-base {
     display: block;
-
     width: 100%;
     height: auto;
-
     user-select: none;
-}
-
-
-/* CAPA GRÁFICA SVG */
-
-.mapa-capa-svg {
-    position: absolute;
-
-    inset: 0;
-
-    width: 100%;
-    height: 100%;
-
-    z-index: 1;
-
-    pointer-events: none;
 }
 
 
@@ -46,11 +28,8 @@
 
 .mapa-marcadores {
     position: absolute;
-
     inset: 0;
-
     z-index: 2;
-
     pointer-events: none;
 }
 
@@ -83,9 +62,7 @@
 
 .mapa-marcador:hover {
     transform: translate(-50%, -50%) scale(1.25);
-
     background-color: var(--blanco);
-
     z-index: 3;
 }
 

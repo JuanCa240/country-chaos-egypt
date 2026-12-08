@@ -1,0 +1,988 @@
+/* CONTENEDOR PRINCIPAL */
+
+.juego-principal {
+    display: flex;
+    flex-direction: column;
+
+    gap: 12px;
+    padding: 12px 24px;
+
+    width: 100%;
+    max-width: 1920px;
+
+    height: calc(100dvh - 24px);
+
+    margin: 0 auto;
+}
+
+
+/* INDICADORES SUPERIORES */
+
+.juego-indicadores {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    flex-shrink: 0;
+}
+
+/* TARJETAS DE INDICADORES */
+
+.indicador {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    gap: 2px;
+    padding: 8px 14px;
+
+    min-height: 60px;
+
+    background-color: var(--papiro);
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: var(--radio-grande);
+
+    box-shadow: var(--sombra-cartoon);
+}
+
+
+/* ETIQUETAS */
+
+.indicador span {
+    font-size: 12px;
+    font-weight: 800;
+
+    text-transform: uppercase;
+    letter-spacing: 1px;
+
+    color: #555555;
+}
+
+
+/* VALORES */
+
+.indicador strong {
+    font-family: var(--fuente-texto);
+
+    font-size: 22px;
+    font-weight: 900;
+
+    color: var(--contorno);
+}
+
+
+/* ICONO DEL AGENTE */
+
+.indicador-agente {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+}
+
+#juego-icono-agente {
+    width: 48px;
+    height: 48px;
+
+    object-fit: contain;
+}
+
+#juego-icono-agente[hidden] {
+    display: none;
+}
+
+
+/* COLORES DE LOS CONTADORES */
+
+#juego-sanos {
+    color: #218838;
+}
+
+#juego-infectados {
+    color: #C9342E;
+}
+
+
+/* INDICADOR DE CURA */
+
+.indicador-cura {
+    flex: 1;
+    min-width: 100px;
+}
+
+.indicador-cura strong {
+    font-size: 13px;
+}
+
+/* BARRA DE PROGRESO */
+
+#barra-cura {
+    appearance: none;
+
+    width: 100%;
+    height: 18px;
+
+    background-color: var(--blanco);
+
+    border: 2px solid var(--contorno);
+    border-radius: 999px;
+
+    overflow: hidden;
+}
+
+
+/* FONDO DE LA BARRA */
+
+#barra-cura::-webkit-progress-bar {
+    background-color: var(--blanco);
+}
+
+
+/* RELLENO DE LA BARRA */
+
+#barra-cura::-webkit-progress-value {
+    background-color: #2fa7df;
+
+    transition: width 0.25s ease;
+}
+
+#barra-cura::-moz-progress-bar {
+    background-color: #2fa7df;
+}
+
+
+/* INDICADOR DE PUNTOS */
+
+.indicador-puntos {
+    background-color: var(--dorado);
+}
+
+
+/* DISTRIBUCIÓN PRINCIPAL */
+
+.juego-contenido {
+    display: grid;
+
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+
+    align-items: stretch;
+
+    gap: 20px;
+
+    flex: 1;
+    min-height: 0;
+}
+
+/* CONTENEDOR DEL MAPA */
+
+.juego-mapa-contenedor {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+
+    background-color: #d9a86a;
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: var(--radio-grande);
+
+    box-shadow: var(--sombra-cartoon);
+
+    overflow: hidden;
+}
+
+
+/* MAPA REUTILIZABLE */
+
+.juego-mapa-contenedor .mapa-egipto {
+    position: relative;
+
+    width: 100%;
+    height: 100%;
+
+    border: none;
+    border-radius: 0;
+
+    box-shadow: none;
+
+    margin: 0;
+}
+
+
+/* IMAGEN PANORÁMICA */
+
+.juego-mapa-contenedor .mapa-base {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    object-position: center;
+
+    user-select: none;
+}
+
+/* PANELES SUPERPUESTOS */
+
+.juego-alerta,
+.juego-ciudad,
+.juego-leyenda {
+    position: absolute;
+
+    z-index: 3;
+
+    padding: 12px 16px;
+
+    font-size: 13px;
+}
+
+
+/* ALERTA DEL PAÍS */
+
+.juego-alerta {
+    top: 16px;
+    right: 16px;
+
+    width: 190px;
+}
+
+.juego-alerta > span {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* NOMBRE DEL ESTADO DE ALERTA */
+#juego-alerta {
+    font-family: var(--fuente-texto);
+
+    font-size: 19px;
+    font-weight: 900;
+
+    margin-top: 4px;
+
+    transition: color 0.25s ease;
+}
+
+
+/* NIVELES DE ALERTA */
+
+.alerta-niveles {
+    display: flex;
+
+    gap: 4px;
+
+    margin-top: 8px;
+}
+
+.alerta-niveles span {
+    flex: 1;
+
+    height: 12px;
+
+    background-color: var(--gris);
+
+    border: 2px solid var(--contorno);
+    border-radius: 20px;
+
+    transition: background-color 0.25s ease;
+}
+
+/* COLORES DE LOS ESTADOS */
+
+.juego-alerta[data-nivel="NORMAL"] {
+    --color-alerta: #70C970;
+    --color-texto-alerta: #218838;
+}
+
+.juego-alerta[data-nivel="VIGILANCIA"] {
+    --color-alerta: var(--dorado);
+    --color-texto-alerta: #967000;
+}
+
+.juego-alerta[data-nivel="ALERTA"] {
+    --color-alerta: var(--naranja);
+    --color-texto-alerta: #B96812;
+}
+
+.juego-alerta[data-nivel="EMERGENCIA"] {
+    --color-alerta: var(--rojo);
+    --color-texto-alerta: #C9342E;
+}
+
+/* APLICAR COLOR AL ESTADO ACTUAL */
+
+.juego-alerta[data-nivel] #juego-alerta {
+    color: var(--color-texto-alerta);
+}
+
+
+/* BARRAS ACTIVAS */
+
+.alerta-niveles span.activo {
+    background-color: var(--color-alerta);
+}
+
+
+/* INFORMACION DE CIUDAD */
+
+.juego-ciudad {
+    bottom: 16px;
+    left: 16px;
+
+    width: 210px;
+}
+
+/* ETIQUETA SUPERIOR */
+
+.juego-ciudad > span {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* NOMBRE DE LA CIUDAD */
+
+.juego-ciudad h3 {
+    font-family: var(--fuente-texto);
+
+    font-size: 22px;
+    font-weight: 900;
+
+    line-height: 1.2;
+
+    margin-top: 4px;
+    margin-bottom: 10px;
+
+    overflow-wrap: anywhere;
+}
+
+/* ESTADISTICAS DE LA CIUDAD */
+
+.ciudad-estadisticas {
+    display: flex;
+    flex-direction: column;
+
+    gap: 6px;
+
+    padding-top: 10px;
+
+    border-top: 2px solid #d9a86a;
+}
+
+/* DISTRIBUCION DE LOS VALORES */
+
+.ciudad-estadisticas p {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 8px;
+
+    font-size: 13px;
+}
+
+.ciudad-estadisticas strong {
+    font-weight: 900;
+
+    font-variant-numeric: tabular-nums;
+}
+
+/* COLORES DE LOS CONTADORES */
+
+#juego-ciudad-sanos {
+    color: #218838;
+}
+
+#juego-ciudad-infectados {
+    color: #C9342E;
+}
+
+#juego-ciudad-muertos {
+    color: var(--contorno);
+}
+
+/* AVISO TEMPORAL */
+
+.ciudad-demo-aviso {
+    display: block;
+
+    margin-top: 10px;
+
+    font-size: 10px;
+    color: #666666;
+}
+
+
+/* LEYENDA DEL MAPA */
+
+.juego-leyenda {
+    bottom: 16px;
+    right: 16px;
+
+    width: 210px;
+}
+
+/* TÍTULO DE LA LEYENDA */
+
+.juego-leyenda h3 {
+    font-family: var(--fuente-titulos);
+
+    font-size: 17px;
+    font-weight: 900;
+
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+
+    border-bottom: 2px solid #d9a86a;
+}
+
+/* LISTA DE ELEMENTOS */
+
+.leyenda-elementos {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+
+    list-style: none;
+
+    padding: 0;
+    margin: 0;
+}
+
+
+/* ELEMENTO INDIVIDUAL */
+
+.leyenda-item {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ESTILO GENERAL DEL MARCADOR */
+
+.leyenda-marcador {
+    display: inline-block;
+
+    width: 18px;
+    height: 18px;
+
+    flex-shrink: 0;
+
+    border: 2px solid var(--contorno);
+    border-radius: 50%;
+
+    box-shadow: 1px 1px 0 var(--contorno);
+}
+
+/* COLORES DE LOS MARCADORES */
+
+.leyenda-disponible {
+    background-color: var(--dorado);
+}
+
+.leyenda-seleccionada {
+    background-color: var(--verde);
+}
+
+.leyenda-sin-datos {
+    background-color: var(--gris);
+}
+
+/* PANEL LATERAL DERECHO */
+
+.juego-lateral {
+    display: flex;
+    flex-direction: column;
+
+    gap: 16px;
+
+    min-width: 0;
+    min-height: 0;
+}
+
+
+/* DISTRIBUCIÓN DE LOS PANELES LATERALES */
+
+.juego-mutaciones,
+.juego-noticias {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1;
+    min-height: 0;
+}
+
+
+/* TÍTULOS DEL PANEL */
+
+.juego-titulo {
+    font-family: var(--fuente-titulos);
+
+    font-size: 26px;
+    font-weight: 900;
+
+    color: var(--blanco);
+
+    -webkit-text-stroke: 3px var(--contorno);
+    paint-order: stroke fill;
+
+    text-shadow: 2px 3px 0 var(--contorno);
+
+    margin-bottom: 12px;
+}
+
+/* FILTROS */
+
+.mutaciones-filtros {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin-bottom: 12px;
+}
+
+.mutaciones-filtros .btn {
+    padding: 6px 12px;
+
+    font-size: 12px;
+
+    border-radius: 30px;
+}
+
+/* LISTAS CON DESPLAZAMIENTO INTERNO */
+
+#lista-mutaciones,
+#lista-noticias {
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    flex: 1;
+    min-height: 0;
+
+    overflow-y: auto;
+
+    padding: 4px 8px 8px 2px;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--dorado) transparent;
+}
+
+/* TARJETAS INDIVIDUALES */
+
+.mutacion-card,
+.noticia-card {
+    flex-shrink: 0;
+
+    padding: 14px 16px;
+}
+
+
+/* ESTRUCTURA DE LA TARJETA */
+
+.mutacion-card {
+    display: flex;
+    flex-direction: column;
+
+    gap: 12px;
+}
+.mutacion-contenido {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+}
+
+/* CONTENEDOR DEL ICONO */
+
+.mutacion-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 58px;
+    height: 58px;
+
+    flex-shrink: 0;
+
+    border: 2px solid var(--contorno);
+    border-radius: var(--radio-mediano);
+
+    box-shadow: 2px 2px 0 var(--contorno);
+}
+
+.mutacion-icono img {
+    width: 40px;
+    height: 40px;
+
+    object-fit: contain;
+}
+
+/* COLOR SEGÚN LA CATEGORÍA */
+
+.mutacion-card[data-categoria="INFECCION"] .mutacion-icono {
+    background-color: var(--naranja);
+}
+
+.mutacion-card[data-categoria="RESISTENCIA"] .mutacion-icono {
+    background-color: var(--celeste);
+}
+
+.mutacion-card[data-categoria="LETALIDAD"] .mutacion-icono {
+    background-color: var(--morado);
+}
+
+/* INFORMACIÓN DE LA TARJETA */
+
+.mutacion-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.mutacion-card h3 {
+    font-family: var(--fuente-texto);
+    font-size: 17px;
+    font-weight: 900;
+}
+
+.mutacion-categoria {
+    display: block;
+
+    font-size: 10px;
+    font-weight: 900;
+
+    letter-spacing: 1px;
+    text-transform: uppercase;
+
+    color: #666666;
+}
+
+.mutacion-card p,
+.noticia-card p {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* BOTÓN DE VISTA PREVIA */
+
+.mutacion-card .btn {
+    width: 100%;
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+/* TARJETAS DE NOTICIAS */
+
+.noticia-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+}
+
+/* CONTENEDOR DEL ICONO */
+
+.noticia-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 48px;
+    height: 48px;
+
+    flex-shrink: 0;
+
+    background-color: var(--dorado);
+
+    border: 2px solid var(--contorno);
+    border-radius: var(--radio-mediano);
+
+    box-shadow: 2px 2px 0 var(--contorno);
+}
+
+/* IMAGEN DEL ICONO */
+
+.noticia-icono img {
+    width: 34px;
+    height: 34px;
+
+    object-fit: contain;
+}
+
+/* CONTENIDO DE LA NOTICIA */
+
+.noticia-info {
+    display: flex;
+    flex-direction: column;
+
+    gap: 3px;
+
+    flex: 1;
+    min-width: 0;
+}
+
+/* DÍA DEL EVENTO */
+
+.noticia-dia {
+    font-size: 11px;
+    font-weight: 900;
+
+    letter-spacing: 1px;
+    text-transform: uppercase;
+
+    color: #666666;
+}
+
+
+/* TÍTULO */
+
+.noticia-info h3 {
+    font-family: var(--fuente-texto);
+
+    font-size: 16px;
+    font-weight: 900;
+
+    color: var(--contorno);
+
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+/* DESCRIPCIÓN */
+
+.noticia-info p {
+    font-size: 13px;
+    font-weight: 600;
+
+    line-height: 1.4;
+    color: #4c4c4c;
+    overflow-wrap: anywhere;
+}
+
+/* MENÚ DE PAUSA */
+
+.modal-pausa {
+    position: fixed;
+    inset: 0;
+    width: min(420px, 90vw);
+    max-height: 90dvh;
+    margin: auto;
+    padding: 24px;
+    background-color: var(--papiro);
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: var(--radio-grande);
+
+    box-shadow: 6px 6px 0 var(--contorno);
+    color: var(--contorno);
+}
+
+/* FONDO OSCURECIDO */
+
+.modal-pausa::backdrop {
+    background-color: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(3px);
+}
+
+/* CONTENIDO DEL MENÚ */
+
+.pausa-contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ENCABEZADO */
+
+.pausa-encabezado {
+    padding: 12px 20px;
+    background-color: var(--dorado);
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: 50px;
+
+    box-shadow: var(--sombra-cartoon);
+
+    text-align: center;
+}
+
+/* TÍTULO */
+
+.pausa-encabezado h2 {
+    font-family: var(--fuente-titulos);
+
+    font-size: 32px;
+    font-weight: 900;
+
+    color: var(--blanco);
+
+    -webkit-text-stroke: 4px var(--contorno);
+
+    paint-order: stroke fill;
+
+    text-shadow: 2px 3px 0 var(--contorno);
+
+    margin: 0;
+}
+
+/* DESCRIPCIÓN */
+
+.pausa-descripcion {
+    font-size: 15px;
+    font-weight: 700;
+
+    text-align: center;
+    color: var(--contorno);
+}
+
+/* DISTRIBUCIÓN DE LOS BOTONES */
+
+.pausa-botones {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* BOTONES DEL MENÚ */
+
+.pausa-botones .btn {
+    width: 100%;
+
+    min-height: 48px;
+
+    font-size: 17px;
+    font-weight: 900;
+}
+
+/* BOTÓN SECUNDARIO */
+
+.pausa-botones .btn-secondary {
+    background-color: var(--blanco);
+}
+
+/* ANIMACIÓN DE APERTURA */
+
+.modal-pausa[open] {
+    animation: aparecerPausa 0.2s ease-out;
+}
+
+@keyframes aparecerPausa {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* RESPETAR PREFERENCIAS DE MOVIMIENTO */
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-pausa[open] {
+        animation: none;
+    }
+
+}
+
+/* =========================================
+   ESTADOS VISUALES DE LAS MUTACIONES
+========================================= */
+
+.mutacion-inferior {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mutacion-estado {
+    font-family: var(--fuente-texto);
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.mutacion-boton {
+    min-width: 110px;
+    padding: 6px 12px;
+    font-size: 14px;
+}
+
+.mutacion-boton:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+
+/* ESTADO: ADQUIRIDA */
+
+.mutacion-card[data-estado="ADQUIRIDA"] {
+    background-color: #C7E8C7;
+}
+
+.mutacion-card[data-estado="ADQUIRIDA"]
+.mutacion-estado {
+    color: #216B32;
+}
+
+.mutacion-card[data-estado="ADQUIRIDA"]
+.mutacion-boton {
+    background-color: var(--verde);
+}
+
+
+/* ESTADO: DISPONIBLE */
+
+.mutacion-card[data-estado="DISPONIBLE"] {
+    background-color: var(--papiro);
+}
+
+.mutacion-card[data-estado="DISPONIBLE"]
+.mutacion-estado {
+    color: #795700;
+}
+
+.mutacion-card[data-estado="DISPONIBLE"]
+.mutacion-boton {
+    background-color: var(--dorado);
+}
+
+
+/* ESTADO: BLOQUEADA */
+
+.mutacion-card[data-estado="BLOQUEADA"] {
+    background-color: var(--gris);
+}
+
+.mutacion-card[data-estado="BLOQUEADA"]
+.mutacion-estado {
+    color: #555555;
+}
+
+.mutacion-card[data-estado="BLOQUEADA"]
+.mutacion-boton {
+    background-color: #AAAAAA;
+    box-shadow: none;
+}
+
+.mutacion-card[data-estado="BLOQUEADA"]
+.mutacion-icono {
+    filter: grayscale(100%);
+}

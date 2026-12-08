@@ -31,13 +31,6 @@
 
     <main class="paciente-cero-principal">
 
-        <!-- Encabezado -->
-        <header class="paciente-cero-encabezado">
-
-            <h1>Selecciona el paciente cero</h1>
-
-        </header>
-
         <!-- Contenido principal -->
         <section class="paciente-cero-contenido">
 
@@ -47,81 +40,79 @@
 
                 <!-- Ilustración original -->
                 <img
-                    src="../assets/images/maps/mapa_egipto_base.png"
+                    src="../assets/images/maps/mapa_egipto_panoramico.png"
                     class="mapa-base"
                     alt="Mapa ilustrado de Egipto"
                     draggable="false">
-
-                <!-- Capa gráfica -->
-                <img
-                    src="../assets/images/maps/mapa-egipto.svg"
-                    class="mapa-capa-svg"
-                    alt=""
-                    aria-hidden="true">
 
                 <!-- Marcadores dinámicos -->
                 <div class="mapa-marcadores"></div>
 
             </div>
 
+            <!-- PANEL LATERAL DERECHO -->
+             <aside class="paciente-cero-panel">
 
-            <!-- PANEL LATERAL -->
+               <header class="paciente-cero-encabezado">
+                <h1>Paciente cero</h1>
+               </header>
 
-            <aside class="panel paciente-cero-panel">
+               <section class="info-enfermedad-resumen">
+                <img id="imagen-agente" class="info-enfermedad-icono" alt="Icono del agente" hidden>
 
-                <h2>Selección inicial</h2>
+                <div class="info-enfermedad-texto">
+                    <span class="info-etiqueta">Enfermedad</span>
+                    <strong id="nombre-enfermedad">---</strong>
 
-                <!-- INFORMACIÓN DEL BORRADOR -->
+                    <span class="info-etiqueta">Tipo de agente</span>
+                    <strong id="tipo-agente">---</strong>
+                </div>
+            </section>
 
-                <div class="informacion-enfermedad">
+            
+            <section class="panel-ciudad">
+                <span class="panel-ciudad-etiqueta">Ciudad elegida</span>
 
-                    <img
-                        id="imagen-agente"
-                        class="imagen-agente"
-                        alt="Icono del agente"
-                        hidden>
+                <h3 id="panel-ciudad-nombre">Ninguna</h3>
 
-                    <div class="datos-enfermedad">
+                <p id="panel-ciudad-poblacion">Población ---</p>
+                <p id="panel-ciudad-descripcion">Clima: --- · Altitud: ---</p>
 
-                        <span>Nombre de la enfermedad</span>
-
-                        <strong id="nombre-enfermedad">---</strong>
-
-                        <span>Tipo de agente</span>
-
-                        <strong id="tipo-agente">---</strong>
-
+                <div class="atributo-ciudad">
+                    <span>Higiene</span>
+                    <div class="barra-atributo">
+                        <div id="barra-higiene" class="barra-valor barra-higiene"></div>
                     </div>
-
                 </div>
 
-                <p id="ciudad-seleccionada"
-                   aria-live="polite">
-                    Ningún elemento seleccionado
-                </p>
+                <div class="atributo-ciudad">
+                    <span>Agua potable</span>
+                    <div class="barra-atributo">
+                        <div id="barra-agua" class="barra-valor barra-agua"></div>
+                    </div>
+                </div>
 
-                <p>Selecciona un marcador del mapa.</p>
+                <div class="atributo-ciudad">
+                    <span>Hospitales</span>
+                    <div class="barra-atributo">
+                        <div id="barra-hospitales" class="barra-valor barra-hospitales"></div>
+                    </div>
+                </div>
 
-                <button
-                    id="btn-confirmar"
-                    class="btn btn-primary"
-                    disabled>
+                <div class="atributo-ciudad">
+                    <span>Densidad</span>
+                    <div class="barra-atributo">
+                        <div id="barra-densidad" class="barra-valor barra-densidad"></div>
+                    </div>
+                </div>
+            </section>
 
-                    Confirmar selección
+            <p id="ciudad-seleccionada" aria-live="polite" hidden> Ningun elemento seleccionado </p>
+            <button id="btn-confirmar" class="btn btn-primary" disabled> Comenzar partida </button>
 
-                </button>
+            <a href="../index.html" class="btn btn-secondary"> Atras </a>
 
-                <a href="../index.html"
-                   class="btn btn-secondary">
-
-                    Volver al menú
-
-                </a>
-
-                <small>Datos provisionales de prueba</small>
-
-            </aside>
-
+        </aside>
         </section>
 
     </main>

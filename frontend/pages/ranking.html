@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Historial y ranking | Country Chaos: Egypt</title>
+
+    <!-- Fuentes locales -->
+    <link rel="stylesheet" href="../css/fonts.css">
+
+    <!-- Variables globales -->
+    <link rel="stylesheet" href="../css/variables.css">
+
+    <!-- Estilos generales -->
+    <link rel="stylesheet" href="../css/global.css">
+
+    <!-- Componentes reutilizables -->
+    <link rel="stylesheet" href="../css/components.css">
+
+    <!-- Estilos específicos del ranking -->
+    <link rel="stylesheet" href="../css/ranking.css">
+
+    <!-- Lógica del ranking -->
+    <script src="../js/ranking.js" defer></script>
+
+</head>
+
+<body class="pagina-ranking">
+
+    <!-- Borde decorativo superior -->
+    <div class="borde-egipcio"></div>
+
+    <!-- Contenedor principal -->
+    <main class="ranking-principal">
+
+        <!-- Título principal -->
+        <header class="ranking-encabezado">
+            <h1>Historial y ranking</h1>
+        </header>
+
+        <!-- Filtros de búsqueda -->
+        <section class="ranking-filtros">
+
+            <button class="btn btn-primary filtro-btn activo" data-agente="TODOS">
+                Todos
+            </button>
+
+            <button class="btn btn-secondary filtro-btn" data-agente="VIRUS">
+                <img src="../assets/icons/agents/virus.png" alt=""> Virus
+            </button>
+
+            <button class="btn btn-secondary filtro-btn" data-agente="BACTERIA">
+                <img src="../assets/icons/agents/bacteria.png" alt=""> Bacteria
+            </button>
+
+            <button class="btn btn-secondary filtro-btn" data-agente="HONGO">
+                <img src="../assets/icons/agents/hongo.png" alt=""> Hongo
+            </button>
+
+            <button class="btn btn-secondary filtro-btn" data-agente="PARASITO">
+                <img src="../assets/icons/agents/parasito.png" alt=""> Parásito
+            </button>
+
+        </section>
+
+        <!-- Panel de resultados -->
+        <section class="panel ranking-panel">
+            <div class="ranking-tabla-contenedor">
+
+                <table class="ranking-tabla">
+
+                    <!-- Encabezados de la tabla -->
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Jugador</th>
+                            <th>Enfermedad</th>
+                            <th>Agente</th>
+                            <th>Resultado</th>
+                            <th>Dias</th>
+                            <th>Puntos</th>
+                        </tr>
+                    </thead>
+
+                    <!-- Registros generados mediante JavaScript -->
+                    <tbody id="ranking-registros">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- Mensaje cuando no existen registros -->
+            <p id="ranking-vacio" class="ranking-vacio" hidden> No hay partidas registradas. </p>
+
+        </section>
+
+        <!-- Información inferior -->
+        <section class="ranking-informacion">
+
+            <span id="ranking-total"> 0 partidas registradas </span>
+            <span class="ranking-demo"> Datos de demostración </span>
+
+        </section>
+
+        <!-- Navegación -->
+        <footer class="ranking-navegacion">
+
+            <a href="../index.html" class="btn btn-secondary"> Volver al menú principal </a>
+
+        </footer>
+    </main>
+
+    <!-- Borde decorativo inferior -->
+    <div class="borde-egipcio"></div>
+
+</body>
+
+</html>

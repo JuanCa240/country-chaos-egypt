@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Juego en vivo | Country Chaos: Egypt</title>
+
+    <!-- Estilos globales -->
+    <link rel="stylesheet" href="../css/fonts.css">
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/components.css">
+
+    <!-- Estilos del mapa -->
+    <link rel="stylesheet" href="../css/mapa-egipto.css">
+
+    <!-- Estilos del juego -->
+    <link rel="stylesheet" href="../css/juego.css">
+
+    <!-- JavaScript -->
+    <script type="module" src="../js/juego.js"></script>
+
+</head>
+
+<body class="pagina-juego">
+
+    <!-- Borde superior -->
+    <div class="borde-egipcio"></div>
+
+    <main class="juego-principal">
+
+        <!-- INDICADORES GENERALES -->
+
+        <header class="juego-indicadores">
+            <div class="indicador-agente">
+
+                <img id="juego-icono-agente" alt="" hidden>
+
+                <div class="indicador">
+                    <span>Agente</span>
+                    <strong id="juego-agente">---</strong>
+                </div>
+
+            </div>
+
+            <div class="indicador">
+                <span>Día</span>
+                <strong id="juego-dia">0</strong>
+            </div>
+
+            <div class="indicador">
+                <span>Población</span>
+                <strong id="juego-poblacion">---</strong>
+            </div>
+
+            <div class="indicador">
+                <span>Sanos</span>
+                <strong id="juego-sanos">---</strong>
+            </div>
+
+            <div class="indicador">
+                <span>Infectados</span>
+                <strong id="juego-infectados">---</strong>
+            </div>
+
+            <div class="indicador">
+                <span>Muertos</span>
+                <strong id="juego-muertos">---</strong>
+            </div>
+
+            <!-- BARRA DE CURA -->
+
+            <div class="indicador indicador-cura">
+
+                <span>
+                    Cura <strong id="juego-cura">0%</strong>
+                </span>
+                <progress
+                    id="barra-cura"
+                    max="100"
+                    value="0"
+                    aria-label="Progreso de la cura">
+                </progress>
+            </div>
+
+            <!-- PUNTOS DISPONIBLES -->
+
+            <div class="indicador indicador-puntos">
+                <span>Puntos</span>
+                <strong id="juego-puntos">0</strong>
+            </div>
+
+            <!-- PAUSA -->
+
+            <button type="button" class="btn btn-primary" id="btn-pausa"> Pausa </button>
+        </header>
+
+        <!-- CONTENIDO PRINCIPAL -->
+
+        <section class="juego-contenido">
+
+            <!-- SECCIÓN IZQUIERDA -->
+
+            <section class="juego-mapa-contenedor">
+                <div id="mapa-egipto" class="mapa-egipto">
+
+                    <img
+                    src="../assets/images/maps/mapa_egipto_panoramico.png"
+                    class="mapa-base"
+                    alt="Mapa ilustrado de Egipto"
+                    draggable="false">
+
+                    <div class="mapa-marcadores"></div>
+                </div>
+
+                <!-- ALERTA DEL PAÍS -->
+
+                <article class="panel juego-alerta">
+
+                    <span>Alerta del país</span>
+                    <h3 id="juego-alerta">---</h3>
+                    <div class="alerta-niveles">
+
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+
+                    </div>
+                </article>
+
+                <!-- INFORMACIÓN DE LA CIUDAD -->
+
+                <article class="panel juego-ciudad">
+
+                    <span>Ciudad seleccionada</span>
+
+                    <h3 id="juego-ciudad-nombre">Sin seleccionar </h3>
+                    <div class="ciudad-estadisticas">
+                        <p>
+                            <span>Población:</span>
+                            <strong id="juego-ciudad-poblacion">---</strong>
+                        </p>
+
+                        <p>
+                            <span>Sanos:</span>
+                            <strong id="juego-ciudad-sanos">---</strong>
+                        </p>
+
+                        <p>
+                            <span>Infectados:</span>
+                            <strong id="juego-ciudad-infectados">---</strong>
+                        </p>
+
+                        <p>
+                            <span>Muertos:</span>
+                            <strong id="juego-ciudad-muertos">---</strong>
+                        </p>
+                    </div>
+
+                    <small class="ciudad-demo-aviso"> Datos de demostracion </small>
+                </article>
+
+                <!-- LEYENDA DEL MAPA -->
+                <article class="panel juego-leyenda">
+
+                    <h3>Leyenda</h3>
+                    <ul class="leyenda-elementos">
+
+                        <li class="leyenda-item">
+                            <span class="leyenda-marcador leyenda-disponible"></span>
+                            <span>Ciudad disponible</span>
+                        </li>
+
+                        <li class="leyenda-item">
+                            <span class="leyenda-marcador leyenda-seleccionada"></span>
+                            <span>Ciudad seleccionada</span>
+                        </li>
+
+                        <li class="leyenda-item">
+                            <span class="leyenda-marcador leyenda-sin-datos"></span>
+                            <span>Sin información</span>
+
+                        </li>
+                    </ul>
+                </article>
+            </section>
+
+            <!-- SECCIÓN DERECHA -->
+
+            <aside class="juego-lateral">
+
+                <!-- PANEL DE MUTACIONES -->
+                <section class="juego-mutaciones">
+                    <h2 class="juego-titulo">Mutaciones</h2>
+
+                    <!-- FILTROS -->
+
+                    <div class="mutaciones-filtros">
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            data-filtro="TODAS"
+                            aria-pressed="true">
+                            Todas
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            data-filtro="INFECCION"
+                            aria-pressed="false">
+                            Infección
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            data-filtro="RESISTENCIA"
+                            aria-pressed="false">
+                            Resistencia
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            data-filtro="LETALIDAD"
+                            aria-pressed="false">
+                            Letalidad
+                        </button>
+
+                    </div>
+
+                    <!-- TARJETAS GENERADAS CON JAVASCRIPT -->
+
+                    <div id="lista-mutaciones"></div>
+                </section>
+
+                <!-- PANEL DE NOTICIAS -->
+                <section class="juego-noticias">
+
+                    <h2 class="juego-titulo">
+                        Decisiones del país
+                    </h2>
+
+                    <!-- NOTICIAS GENERADAS CON JAVASCRIPT -->
+
+                    <div id="lista-noticias" aria-live="polite">
+
+                        <article class="panel noticia-card">
+                            <p>No hay eventos registrados.</p>
+                        </article>
+
+                    </div>
+
+                </section>
+
+            </aside>
+        </section>
+    </main>
+
+    <!-- Borde inferior -->
+    <div class="borde-egipcio"></div>
+
+    <!--  MENÚ DE PAUSA -->
+
+    <dialog id="modal-pausa"
+            class="modal-pausa"
+            aria-labelledby="titulo-pausa">
+
+        <section class="pausa-contenido">
+
+            <!-- ENCABEZADO -->
+
+            <header class="pausa-encabezado">
+                <h2 id="titulo-pausa">Pausa</h2>
+            </header>
+
+            <!-- MENSAJE -->
+
+            <p class="pausa-descripcion"> La partida está pausada </p>
+
+            <!-- BOTONES -->
+            <div class="pausa-botones">
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="btn-continuar-partida">
+
+                    Continuar partida
+
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="btn-volver-menu">
+
+                    Volver al menu
+
+                </button>
+            </div>
+        </section>
+    </dialog>
+
+</body>
+</html>

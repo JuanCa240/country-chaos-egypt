@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Country Chaos: Egypt</title>
+
+    <!-- Fuentes locales -->
+    <link rel="stylesheet" href="css/fonts.css">
+
+    <!-- Variables globales -->
+    <link rel="stylesheet" href="css/variables.css">
+
+    <!-- Estilos generales -->
+    <link rel="stylesheet" href="css/global.css">
+
+    <!-- Componentes reutilizables -->
+    <link rel="stylesheet" href="css/components.css">
+
+    <!-- Estilos específicos del menú principal -->
+    <link rel="stylesheet" href="css/menu.css">
+
+    <!-- Lógica del menú principal -->
+    <script src="js/menu.js" defer></script>
+
+</head>
+<body>
+
+    <!-- Borde decorativo superior -->
+    <div class="borde-egipcio"></div>
+
+    <!-- Contenedor principal -->
+    <main class="menu-principal">
+
+        <!-- Columna izquierda -->
+
+        <aside class="menu-lateral">
+
+            <!-- Logo del videojuego -->
+            <img class="menu-logo" src="assets/images/branding/logo_country_chaos_egypt.png" alt="Country Chaos: Egypt">
+
+            <!-- Navegación principal -->
+            <nav class="menu-navegacion" aria-label="Menú principal">
+
+                <button type="button" class="btn btn-primary" id="btn-nueva-partida"> Nueva partida </button>
+                <a href="pages/historia.html" class="btn btn-secondary"> Historia del cientifico simon</a>
+                <a href="pages/ranking.html" class="btn btn-secondary"> Historial y ranking </a>
+                <button type="button" class="btn btn-secondary"> Salir </button>
+
+            </nav>
+
+            <!-- Decoración egipcia -->
+            <img class="menu-decoracion" src="assets/images/decorations/piramide_sol.png">
+        </aside>
+        
+
+        <!-- Columna derecha -->
+        <section class="nueva-partida">
+
+            <!-- Título principal -->
+            <h1 class="titulo-seccion"> Escoge tu enfermedad </h1>
+
+            <!-- Formulario de nueva partida -->
+            <form class="formulario-partida" id="formulario-partida">
+
+                <!-- Cuadrícula de agentes -->
+                <fieldset class="agentes-grid">
+
+                    <legend>Selecciona un agente</legend>
+
+                    <!-- Tarjeta Virus -->
+                    <label class="agente-card">
+
+                        <input type="radio" name="tipo_agente" value="VIRUS" required checked>
+                        <img class="agente-icono" src="assets/icons/agents/virus.png">
+
+                        <div class="agente-info">
+                            <h2>Virus</h2>
+                        </div>
+
+                    </label>
+
+                    <!-- Tarjeta Bacteria -->
+                    <label class="agente-card">
+
+                        <input type="radio" name="tipo_agente" value="BACTERIA" required>
+                        <img class="agente-icono" src="assets/icons/agents/bacteria.png">
+
+                        <div class="agente-info">
+                            <h2>Bacteria</h2>
+                        </div>
+
+                    </label>
+
+                    <!-- Tarjeta Hongo -->
+                    <label class="agente-card">
+
+                        <input type="radio" name="tipo_agente" value="HONGO" required>
+                        <img class="agente-icono" src="assets/icons/agents/hongo.png">
+
+                        <div class="agente-info">
+                            <h2>Hongo</h2>
+                        </div>
+
+                    </label>
+
+                    <!-- Tarjeta Parásito -->
+                    <label class="agente-card">
+
+                        <input type="radio" name="tipo_agente" value="PARASITO" required>
+                        <img class="agente-icono" src="assets/icons/agents/parasito.png">
+
+                        <div class="agente-info">
+                            <h2>Parasito</h2>
+                        </div>
+
+                    </label>
+
+                </fieldset>
+
+                <!-- Formulario inferior -->
+                <div class="formulario-inferior">
+
+                    <!-- Nombre de la enfermedad -->
+                    <div class="campo-nombre">
+
+                        <label for="nombre-enfermedad"> Escogue el nombre de tu enfermedad </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="nombre-enfermedad"
+                            name="nombre"
+                            placeholder="Introduce un nombre..."
+                            maxlength="50"
+                            autocomplete="off"
+                            required
+                        >
+
+                    </div>
+
+                    <!-- Botón para continuar -->
+                    <button type="submit" class="btn btn-primary btn-continuar" id="btn-continuar">
+                        Elegir paciente cero
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+        
+    </main>
+
+    <!-- Borde decorativo inferior -->
+    <div class="borde-egipcio"></div>
+
+</body>
+</html>

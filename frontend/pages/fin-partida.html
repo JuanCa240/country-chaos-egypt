@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Fin de partida | Country Chaos: Egypt</title>
+
+    <!-- Estilos compartidos -->
+
+    <link rel="stylesheet" href="../css/fonts.css">
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/components.css">
+
+    <!-- Estilos particulares -->
+
+    <link rel="stylesheet" href="../css/fin-partida.css">
+
+    <script src="../js/fin-partida.js" defer></script>
+
+</head>
+
+<body class="pagina-fin-partida">
+
+    <!-- Borde superior -->
+
+    <div class="borde-egipcio"></div>
+
+    <main class="fin-partida-principal">
+
+        <!-- SECCIÓN IZQUIERDA -->
+
+        <section class="resultado-partida">
+
+            <!-- Decoraciones -->
+
+            <div class="resultado-decoracion">
+
+                <img
+                    src="../assets/images/decorations/piramide_sol.png"
+                    class="resultado-piramides"
+                    alt="Pirámides de Egipto">
+
+                <img
+                    id="resultado-agente"
+                    src="../assets/icons/agents/virus.png"
+                    class="resultado-agente"
+                    alt="Icono del agente">
+
+            </div>
+
+            <!-- Resultado -->
+
+            <header
+                class="resultado-encabezado"
+                id="resultado-encabezado">
+
+                <h1 id="resultado-titulo">
+                    Resultado
+                </h1>
+
+            </header>
+
+            <p
+                id="resultado-descripcion"
+                class="resultado-descripcion">
+
+                Resumen de demostración.
+
+            </p>
+
+            <!-- Estadísticas finales -->
+
+            <div class="resultado-estadisticas">
+
+                <article class="panel resultado-estadistica">
+
+                    <span>Muertos</span>
+
+                    <strong id="resultado-muertos">
+                        ---
+                    </strong>
+
+                </article>
+
+                <article class="panel resultado-estadistica">
+
+                    <span>Mutaciones</span>
+
+                    <strong id="resultado-mutaciones">
+                        ---
+                    </strong>
+
+                </article>
+
+            </div>
+
+            <!-- Navegación -->
+
+            <nav class="resultado-botones">
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="btn-jugar-nuevo">
+
+                    Jugar de nuevo
+
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="btn-menu-principal">
+
+                    Menú principal
+
+                </button>
+
+            </nav>
+
+        </section>
+
+
+        <!-- SECCIÓN DERECHA -->
+
+        <section class="panel evolucion-panel">
+
+            <h2>Así evolucionó tu enfermedad</h2>
+
+            <div class="evolucion-contenedor">
+
+                <!-- Representación gráfica de demostración -->
+
+                <svg
+                    id="grafo-evolucion"
+                    viewBox="0 0 800 600"
+                    role="img"
+                    aria-label="Grafo de demostración">
+
+                    <!-- Conexiones ficticias -->
+
+                    <g class="grafo-conexiones">
+
+                        <line
+                            x1="140" y1="300"
+                            x2="400" y2="130"/>
+
+                        <line
+                            x1="140" y1="300"
+                            x2="400" y2="300"/>
+
+                        <line
+                            x1="140" y1="300"
+                            x2="400" y2="470"/>
+
+                    </g>
+
+                    <!-- Nodo principal -->
+
+                    <g class="grafo-nodo grafo-nodo-principal">
+
+                        <circle
+                            cx="140"
+                            cy="300"
+                            r="65"/>
+
+                        <text
+                            x="140"
+                            y="300"
+                            id="grafo-nombre">
+
+                            DEMO
+
+                        </text>
+
+                    </g>
+
+                    <!-- Nodos ficticios -->
+
+                    <g class="grafo-nodo">
+
+                        <circle cx="400" cy="130" r="48"/>
+
+                        <text x="400" y="130">Nodo A</text>
+
+                    </g>
+
+                    <g class="grafo-nodo">
+
+                        <circle cx="400" cy="300" r="48"/>
+
+                        <text x="400" y="300">Nodo B</text>
+
+                    </g>
+
+                    <g class="grafo-nodo">
+
+                        <circle cx="400" cy="470" r="48"/>
+
+                        <text x="400" y="470">Nodo C</text>
+
+                    </g>
+
+                </svg>
+
+            </div>
+
+            <small class="evolucion-aviso">
+                Visualización de demostración.
+                Pendiente de integración.
+            </small>
+
+        </section>
+
+    </main>
+
+    <!-- Borde inferior -->
+
+    <div class="borde-egipcio"></div>
+
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Paciente cero | Country Chaos: Egypt</title>
+
+    <!-- Estilos globales -->
+    <link rel="stylesheet" href="../css/fonts.css">
+    <link rel="stylesheet" href="../css/variables.css">
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/components.css">
+
+    <!-- Estilos del componente -->
+    <link rel="stylesheet" href="../css/mapa-egipto.css">
+
+    <!-- Estilos de la pantalla -->
+    <link rel="stylesheet" href="../css/paciente-cero.css">
+
+    <!-- JavaScript -->
+    <script type="module" src="../js/paciente-cero.js"></script>
+
+</head>
+
+<body class="pagina-paciente-cero">
+
+    <div class="borde-egipcio"></div>
+
+    <main class="paciente-cero-principal">
+
+        <!-- Contenido principal -->
+        <section class="paciente-cero-contenido">
+
+            <!-- COMPONENTE MAPA -->
+
+            <div id="mapa-egipto" class="mapa-egipto">
+
+                <!-- Ilustración original -->
+                <img
+                    src="../assets/images/maps/mapa_egipto_panoramico.png"
+                    class="mapa-base"
+                    alt="Mapa ilustrado de Egipto"
+                    draggable="false">
+
+                <!-- Marcadores dinámicos -->
+                <div class="mapa-marcadores"></div>
+
+            </div>
+
+            <!-- PANEL LATERAL DERECHO -->
+             <aside class="paciente-cero-panel">
+
+               <header class="paciente-cero-encabezado">
+                <h1>Paciente cero</h1>
+               </header>
+
+               <section class="info-enfermedad-resumen">
+                <img id="imagen-agente" class="info-enfermedad-icono" alt="Icono del agente" hidden>
+
+                <div class="info-enfermedad-texto">
+                    <span class="info-etiqueta">Enfermedad</span>
+                    <strong id="nombre-enfermedad">---</strong>
+
+                    <span class="info-etiqueta">Tipo de agente</span>
+                    <strong id="tipo-agente">---</strong>
+                </div>
+            </section>
+
+            
+            <section class="panel-ciudad">
+                <span class="panel-ciudad-etiqueta">Ciudad elegida</span>
+
+                <h3 id="panel-ciudad-nombre">Ninguna</h3>
+
+                <p id="panel-ciudad-poblacion">Población ---</p>
+                <p id="panel-ciudad-descripcion">Clima: --- · Altitud: ---</p>
+
+                <div class="atributo-ciudad">
+                    <span>Higiene</span>
+                    <div class="barra-atributo">
+                        <div id="barra-higiene" class="barra-valor barra-higiene"></div>
+                    </div>
+                </div>
+
+                <div class="atributo-ciudad">
+                    <span>Agua potable</span>
+                    <div class="barra-atributo">
+                        <div id="barra-agua" class="barra-valor barra-agua"></div>
+                    </div>
+                </div>
+
+                <div class="atributo-ciudad">
+                    <span>Hospitales</span>
+                    <div class="barra-atributo">
+                        <div id="barra-hospitales" class="barra-valor barra-hospitales"></div>
+                    </div>
+                </div>
+
+                <div class="atributo-ciudad">
+                    <span>Densidad</span>
+                    <div class="barra-atributo">
+                        <div id="barra-densidad" class="barra-valor barra-densidad"></div>
+                    </div>
+                </div>
+            </section>
+
+            <p id="ciudad-seleccionada" aria-live="polite" hidden> Ningun elemento seleccionado </p>
+            <button id="btn-confirmar" class="btn btn-primary" disabled> Comenzar partida </button>
+
+            <a href="../index.html" class="btn btn-secondary"> Atras </a>
+
+        </aside>
+        </section>
+
+    </main>
+
+    <div class="borde-egipcio"></div>
+
+</body>
+
+</html>

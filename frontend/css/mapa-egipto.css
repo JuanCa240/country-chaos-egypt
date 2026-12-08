@@ -1,0 +1,121 @@
+/* CONTENEDOR GENERAL DEL MAPA */
+
+.mapa-egipto {
+    position: relative;
+
+    width: 100%;
+
+    border: var(--grosor-borde) solid var(--contorno);
+    border-radius: var(--radio-grande);
+
+    box-shadow: var(--sombra-cartoon);
+
+    overflow: hidden;
+}
+
+
+/* IMAGEN BASE DEL MAPA */
+
+.mapa-base {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+}
+
+
+/* CAPA DE ELEMENTOS INTERACTIVOS */
+
+.mapa-marcadores {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+
+/* MARCADOR GENERAL */
+
+.mapa-marcador {
+    position: absolute;
+
+    transform: translate(-50%, -50%);
+
+    width: 24px;
+    height: 24px;
+
+    background-color: var(--dorado);
+
+    border: 3px solid var(--contorno);
+    border-radius: 50%;
+
+    box-shadow: 2px 2px 0 var(--contorno);
+
+    cursor: pointer;
+    pointer-events: auto;
+
+    transition: var(--transicion);
+}
+
+
+/* CURSOR SOBRE EL MARCADOR */
+
+.mapa-marcador:hover {
+    transform: translate(-50%, -50%) scale(1.25);
+    background-color: var(--blanco);
+    z-index: 3;
+}
+
+
+/* MARCADOR SELECCIONADO */
+
+.mapa-marcador.seleccionado {
+    background-color: var(--verde);
+
+    outline: 3px solid var(--blanco);
+    outline-offset: 3px;
+
+    transform: translate(-50%, -50%) scale(1.2);
+
+    z-index: 4;
+}
+
+
+/* NOMBRE DEL MARCADOR */
+
+.mapa-marcador-nombre {
+    position: absolute;
+
+    bottom: calc(100% + 10px);
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    padding: 5px 10px;
+
+    background-color: var(--papiro);
+    color: var(--contorno);
+
+    border: 2px solid var(--contorno);
+    border-radius: var(--radio-pequeno);
+
+    font-size: 13px;
+    font-weight: 700;
+
+    white-space: nowrap;
+
+    opacity: 0;
+
+    pointer-events: none;
+
+    transition: var(--transicion);
+}
+
+
+/* MOSTRAR NOMBRE */
+
+.mapa-marcador:hover .mapa-marcador-nombre,
+.mapa-marcador:focus-visible .mapa-marcador-nombre,
+.mapa-marcador.seleccionado .mapa-marcador-nombre {
+    opacity: 1;
+}

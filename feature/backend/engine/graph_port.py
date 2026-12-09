@@ -1,4 +1,4 @@
-"""Puerto abstracto de acceso al grafo y proveedor local por partida."""
+"""Puerto abstracto de acceso al grafo, proveedor Neo4j y respaldo local."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from feature.backend.engine.catalog_data import (
     MUTACIONES_POR_AGENTE,
     RUTAS_EGIPTO,
 )
+from feature.neo4j.repositories import Neo4jGraphProvider
 
 
 class GraphPort(Protocol):
@@ -31,6 +32,8 @@ class GraphPort(Protocol):
     def inicializar_estado_partida(self, id_partida: int, tipo_agente: str) -> None: ...
 
     def obtener_mutaciones_adquiridas(self, id_partida: int) -> list[dict[str, Any]]: ...
+
+    def obtener_mutaciones_disponibles(self, id_partida: int) -> list[dict[str, Any]]: ...
 
     def registrar_mutacion_adquirida(
         self,
@@ -57,6 +60,8 @@ class GraphPort(Protocol):
 
     def obtener_cadena_contagio(self, id_partida: int) -> list[dict[str, Any]]: ...
 
+    def obtener_evolucion_enfermedad(self, id_partida: int) -> dict[str, Any] | None: ...
+
     def limpiar_estado_partida(self, id_partida: int) -> None: ...
 
 
@@ -64,6 +69,7 @@ class LocalGraphProvider:
     """Implementacion local en memoria del puerto de grafo con estado aislado por partida."""
 
     def __init__(self) -> None:
+        self._agentes_por_partida: dict[int, str] = {}
         self._rutas_por_partida: dict[int, dict[str, dict[str, Any]]] = {}
         self._mutaciones_por_partida: dict[int, list[dict[str, Any]]] = {}
         self._contagios_por_partida: dict[int, list[dict[str, Any]]] = {}
@@ -109,7 +115,7 @@ class LocalGraphProvider:
 
     def inicializar_estado_partida(self, id_partida: int, tipo_agente: str) -> None:
         """Crea el estado independiente de rutas, mutaciones y contagios de una partida."""
-        _ = tipo_agente
+        self._agentes_por_partida[id_partida] = tipo_agente.strip().upper()
         self._rutas_por_partida[id_partida] = self._crear_rutas_base()
         self._mutaciones_por_partida[id_partida] = []
         self._contagios_por_partida[id_partida] = []
@@ -131,6 +137,30 @@ class LocalGraphProvider:
     def obtener_mutaciones_adquiridas(self, id_partida: int) -> list[dict[str, Any]]:
         """Retorna el historial ordenado de mutaciones compradas en una partida."""
         return deepcopy(self._mutaciones_por_partida.get(id_partida, []))
+
+    def obtener_mutaciones_disponibles(self, id_partida: int) -> list[dict[str, Any]]:
+        """Determina las mutaciones disponibles segun prerrequisitos y exclusiones."""
+        tipo_agente = self._agentes_por_partida.get(id_partida)
+        if not tipo_agente:
+            return []
+        catalogo = self.listar_mutaciones(tipo_agente)
+        adquiridas_ids = {item["id_mutacion"] for item in self.obtener_mutaciones_adquiridas(id_partida)}
+
+        excluidas: set[str] = set()
+        for mut in catalogo:
+            if mut["id"] in adquiridas_ids:
+                excluidas.update(mut.get("excluye", []))
+
+        disponibles: list[dict[str, Any]] = []
+        for mut in catalogo:
+            mid = mut["id"]
+            if mid in adquiridas_ids or mid in excluidas:
+                continue
+            if set(mut.get("excluye", [])) & adquiridas_ids:
+                continue
+            if all(req in adquiridas_ids for req in mut.get("prerrequisitos", [])):
+                disponibles.append(mut)
+        return disponibles
 
     def registrar_mutacion_adquirida(
         self,
@@ -176,15 +206,43 @@ class LocalGraphProvider:
         """Retorna los saltos de propagacion registrados entre ciudades."""
         return deepcopy(self._contagios_por_partida.get(id_partida, []))
 
+    def obtener_evolucion_enfermedad(self, id_partida: int) -> dict[str, Any] | None:
+        """Retorna la evolucion completa de la enfermedad registrada en la partida."""
+        tipo_agente = self._agentes_por_partida.get(id_partida)
+        if not tipo_agente:
+            return None
+        agente = self.obtener_agente(tipo_agente)
+        catalogo = {m["id"]: m for m in self.listar_mutaciones(tipo_agente)}
+        mutaciones = []
+        for orden, item in enumerate(self.obtener_mutaciones_adquiridas(id_partida), start=1):
+            meta = catalogo.get(item["id_mutacion"], {})
+            mutaciones.append(
+                {
+                    "id_mutacion": item["id_mutacion"],
+                    "nombre": meta.get("nombre", item["id_mutacion"]),
+                    "categoria": meta.get("categoria", ""),
+                    "dia": item["dia"],
+                    "orden": orden,
+                }
+            )
+        return {
+            "id_partida": id_partida,
+            "tipo_agente": tipo_agente,
+            "nombre_agente": agente["nombre"] if agente else tipo_agente,
+            "mutaciones": mutaciones,
+            "cadena_contagio": self.obtener_cadena_contagio(id_partida),
+        }
+
     def limpiar_estado_partida(self, id_partida: int) -> None:
         """Elimina el estado dinamico asociado a una partida borrada."""
+        self._agentes_por_partida.pop(id_partida, None)
         self._rutas_por_partida.pop(id_partida, None)
         self._mutaciones_por_partida.pop(id_partida, None)
         self._contagios_por_partida.pop(id_partida, None)
 
 
-# Instancia activa del puerto de grafo usada por los servicios del backend.
-_active_graph_port: GraphPort = LocalGraphProvider()
+# Instancia activa del puerto de grafo respaldada por Neo4j.
+_active_graph_port: GraphPort = Neo4jGraphProvider()
 
 
 def get_graph_port() -> GraphPort:

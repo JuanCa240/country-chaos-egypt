@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from neo4j import GraphDatabase
-
-from feature.backend.config.settings import get_settings
 from feature.backend.services.cache_provider import get_cache_service
+from feature.neo4j.connection import check_connection as check_neo4j_connection
 from feature.persistence.postgres.connection import check_connection as check_postgres_connection
 from feature.persistence.redis.connection import check_redis_connection
 
@@ -28,22 +26,12 @@ def _check_redis() -> dict[str, Any]:
 
 
 def _check_neo4j() -> dict[str, Any]:
-    """Comprueba conectividad con Neo4j usando la configuracion del entorno."""
-    settings = get_settings()
-    driver = None
+    """Comprueba conectividad con Neo4j usando el driver compartido."""
     try:
-        driver = GraphDatabase.driver(
-            settings.neo4j_uri,
-            auth=(settings.neo4j_user, settings.neo4j_password),
-            connection_timeout=2.0,
-        )
-        driver.verify_connectivity()
-        return {"ok": True, "detail": "connected"}
+        ok = check_neo4j_connection()
+        return {"ok": ok, "detail": "connected" if ok else "unreachable"}
     except Exception as exc:
         return {"ok": False, "detail": f"{type(exc).__name__}: {exc}"}
-    finally:
-        if driver is not None:
-            driver.close()
 
 
 def obtener_estado_salud() -> dict[str, Any]:

@@ -26,9 +26,9 @@ NOMBRE_TIPO_RUTA: dict[str, str] = {
 
 
 def calcular_estado_ruta(flujo: float, flujo_base: float) -> str:
-    """Clasifica una ruta como ABIERTA, RESTRINGIDA o CERRADA segun su flujo."""
-    if flujo <= 0.05:
-        return "CERRADA"
+    """Clasifica una ruta como ABIERTA, RESTRINGIDA o CASI_CERRADA segun su flujo."""
+    if flujo <= 0.15:
+        return "CASI_CERRADA"
     if flujo < flujo_base * 0.85:
         return "RESTRINGIDA"
     return "ABIERTA"
@@ -143,9 +143,13 @@ def evaluar_respuesta_pais(
             reduccion = {1: 0.20, 2: 0.30, 3: 0.40}[indice_nuevo]
 
             for ruta in seleccionadas:
-                flujo_nuevo = max(0.0, round(float(ruta["flujo"]) - float(ruta["flujo_base"]) * reduccion, 3))
-                if flujo_nuevo <= 0.08 and indice_nuevo < 3:
-                    flujo_nuevo = 0.12
+                flujo_minimo = 0.05 if ruta["tipo"] == "AEREO" else 0.12
+                flujo_nuevo = max(
+                    flujo_minimo,
+                    round(float(ruta["flujo"]) - float(ruta["flujo_base"]) * reduccion, 3),
+                )
+                if flujo_nuevo <= 0.15 and indice_nuevo < 3:
+                    flujo_nuevo = 0.18
                 estado_nuevo = calcular_estado_ruta(flujo_nuevo, float(ruta["flujo_base"]))
                 if flujo_nuevo != ruta["flujo"] or estado_nuevo != ruta["estado"]:
                     ruta["flujo"] = flujo_nuevo
@@ -165,8 +169,13 @@ def evaluar_respuesta_pais(
                 )
 
     # Reapertura parcial por presion economica si muchas rutas llevan tiempo limitadas.
-    if indice_restriccion >= 0.38 and rng.random() < 0.25:
-        restringidas = [r for r in rutas if r["estado"] in ("RESTRINGIDA", "CERRADA") and r["tipo"] in ("CARRETERA", "MARITIMO")]
+    if indice_restriccion >= 0.35 and rng.random() < 0.28:
+        restringidas = [
+            r
+            for r in rutas
+            if r["estado"] in ("RESTRINGIDA", "CASI_CERRADA", "CERRADA")
+            and r["tipo"] in ("CARRETERA", "MARITIMO")
+        ]
         if restringidas:
             ruta = rng.choice(restringidas)
             flujo_nuevo = min(float(ruta["flujo_base"]), round(float(ruta["flujo"]) + float(ruta["flujo_base"]) * 0.25, 3))

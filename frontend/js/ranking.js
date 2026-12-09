@@ -1,7 +1,12 @@
 
 /* CONFIGURACIÓN DE LA API */
 
-const API_URL = "http://127.0.0.1:8000/api/ranking";
+const API_BASE =
+    window.location.protocol.startsWith("http") && window.location.pathname.startsWith("/web")
+        ? window.location.origin
+        : "http://127.0.0.1:8000";
+
+const API_URL = `${API_BASE}/api/ranking`;
 
 /* INFORMACIÓN VISUAL DE LOS AGENTES */
 

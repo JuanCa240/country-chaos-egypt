@@ -92,9 +92,12 @@
                 <strong id="juego-puntos">0</strong>
             </div>
 
-            <!-- PAUSA -->
+            <!-- CONTROLES DE SIMULACION Y PAUSA -->
 
-            <button type="button" class="btn btn-primary" id="btn-pausa"> Pausa </button>
+            <div class="juego-controles">
+                <button type="button" class="btn btn-secondary" id="btn-avanzar-dia"> +1 Día </button>
+                <button type="button" class="btn btn-primary" id="btn-pausa"> Pausa </button>
+            </div>
         </header>
 
         <!-- CONTENIDO PRINCIPAL -->
@@ -160,7 +163,7 @@
                         </p>
                     </div>
 
-                    <small class="ciudad-demo-aviso"> Datos de demostracion </small>
+                    <small class="ciudad-demo-aviso" id="juego-ciudad-detalle">Selecciona una ciudad en el mapa</small>
                 </article>
 
                 <!-- LEYENDA DEL MAPA -->
@@ -171,18 +174,22 @@
 
                         <li class="leyenda-item">
                             <span class="leyenda-marcador leyenda-disponible"></span>
-                            <span>Ciudad disponible</span>
+                            <span>Ciudad sana</span>
+                        </li>
+
+                        <li class="leyenda-item">
+                            <span class="leyenda-marcador leyenda-infectada"></span>
+                            <span>Con contagios</span>
+                        </li>
+
+                        <li class="leyenda-item">
+                            <span class="leyenda-marcador leyenda-critica"></span>
+                            <span>Brote crítico</span>
                         </li>
 
                         <li class="leyenda-item">
                             <span class="leyenda-marcador leyenda-seleccionada"></span>
                             <span>Ciudad seleccionada</span>
-                        </li>
-
-                        <li class="leyenda-item">
-                            <span class="leyenda-marcador leyenda-sin-datos"></span>
-                            <span>Sin información</span>
-
                         </li>
                     </ul>
                 </article>

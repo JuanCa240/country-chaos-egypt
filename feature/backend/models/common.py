@@ -14,7 +14,7 @@ NivelAlerta = Literal["NORMAL", "VIGILANCIA", "ALERTA", "EMERGENCIA"]
 CategoriaMutacion = Literal["INFECCION", "RESISTENCIA", "LETALIDAD"]
 EstadoMutacion = Literal["ADQUIRIDA", "DISPONIBLE", "BLOQUEADA"]
 TipoRuta = Literal["CARRETERA", "AEREO", "FLUVIAL", "MARITIMO"]
-EstadoRuta = Literal["ABIERTA", "RESTRINGIDA", "CERRADA"]
+EstadoRuta = Literal["ABIERTA", "RESTRINGIDA", "CASI_CERRADA", "CERRADA"]
 
 
 class ErrorResponse(BaseModel):

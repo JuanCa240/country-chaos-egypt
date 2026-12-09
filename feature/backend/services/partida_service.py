@@ -5,10 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 import psycopg
+from neo4j.exceptions import Neo4jError
 
 from feature.backend.engine.graph_port import get_graph_port
 from feature.backend.engine.simulator import simular_dia
-from feature.backend.services.cache_provider import get_game_cache_service
+from feature.backend.services.cache_provider import get_cache_service, get_game_cache_service
 from feature.backend.services.exceptions import (
     ConflictError,
     NotFoundError,
@@ -32,39 +33,80 @@ from feature.persistence.postgres.repositories.ranking_repository import (
 # Cantidad inicial de personas infectadas en la ciudad paciente cero.
 INFECTADOS_INICIALES_PACIENTE_CERO = 10
 
+# Tiempo de vida en Redis para lecturas dinamicas del grafo por partida.
+TTL_GRAFO_PARTIDA_SECONDS = 30
+
+
+def _build_rutas_partida_key(id_partida: int) -> str:
+    """Clave Redis para el estado actual de rutas de una partida."""
+    return f"partida:{id_partida}:rutas"
+
+
+def _build_mutaciones_partida_key(id_partida: int) -> str:
+    """Clave Redis para el arbol de mutaciones evaluado de una partida."""
+    return f"partida:{id_partida}:mutaciones"
+
+
+def _invalidar_cache_grafo_partida(id_partida: int) -> int:
+    """Invalida las claves Redis asociadas a rutas y mutaciones de una partida."""
+    cache = get_cache_service()
+    return cache.delete(
+        _build_rutas_partida_key(id_partida),
+        _build_mutaciones_partida_key(id_partida),
+    )
+
 
 def _evaluar_arbol_mutaciones(
+    id_partida: int,
     tipo_agente: str,
-    adquiridas_registros: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Calcula el estado actual (ADQUIRIDA, DISPONIBLE o BLOQUEADA) de cada mutacion."""
+    """Evalua ADQUIRIDA, DISPONIBLE o BLOQUEADA consultando el grafo en Neo4j."""
     graph = get_graph_port()
     catalogo = graph.listar_mutaciones(tipo_agente)
-    adquiridas_ids = {item["id_mutacion"] for item in adquiridas_registros}
-
-    # Conjunto de mutaciones bloqueadas por exclusion mutua con alguna ya adquirida.
-    excluidas_activas: set[str] = set()
-    for mut in catalogo:
-        if mut["id"] in adquiridas_ids:
-            excluidas_activas.update(mut.get("excluye", []))
+    adquiridas_ids = {
+        item["id_mutacion"] for item in graph.obtener_mutaciones_adquiridas(id_partida)
+    }
+    disponibles_ids = {
+        item["id"] for item in graph.obtener_mutaciones_disponibles(id_partida)
+    }
 
     resultado: list[dict[str, Any]] = []
     for mut in catalogo:
         mut_id = mut["id"]
-        prereqs = mut.get("prerrequisitos", [])
-        excluye = set(mut.get("excluye", []))
-
         if mut_id in adquiridas_ids:
             estado = "ADQUIRIDA"
-        elif mut_id in excluidas_activas or bool(excluye & adquiridas_ids):
-            estado = "BLOQUEADA"
-        elif all(req in adquiridas_ids for req in prereqs):
+        elif mut_id in disponibles_ids:
             estado = "DISPONIBLE"
         else:
             estado = "BLOQUEADA"
-
         resultado.append({**mut, "estado": estado})
     return resultado
+
+
+def _obtener_mutaciones_partida_cacheadas(
+    id_partida: int,
+    tipo_agente: str,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Lee el arbol de mutaciones de una partida usando Cache-Aside en Redis."""
+    cache = get_cache_service()
+    return cache.get_or_load(
+        key=_build_mutaciones_partida_key(id_partida),
+        loader=lambda: _evaluar_arbol_mutaciones(id_partida, tipo_agente),
+        ttl_seconds=TTL_GRAFO_PARTIDA_SECONDS,
+    )
+
+
+def _obtener_rutas_partida_cacheadas(
+    id_partida: int,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Lee las rutas dinamicas de una partida usando Cache-Aside en Redis."""
+    cache = get_cache_service()
+    graph = get_graph_port()
+    return cache.get_or_load(
+        key=_build_rutas_partida_key(id_partida),
+        loader=lambda: graph.listar_rutas(id_partida=id_partida),
+        ttl_seconds=TTL_GRAFO_PARTIDA_SECONDS,
+    )
 
 
 def _armar_ciudades_estado(
@@ -133,19 +175,25 @@ def crear_nueva_partida(
     tipo_agente: str,
     ciudad_paciente_cero: str,
 ) -> dict[str, Any]:
-    """Crea una partida en PostgreSQL, registra su dia 0 e inicializa su grafo dinamico."""
+    """Crea una partida en PostgreSQL, registra su dia 0 e inicializa su grafo en Neo4j."""
     graph = get_graph_port()
     game_cache = get_game_cache_service()
 
-    agente = graph.obtener_agente(tipo_agente)
-    if agente is None:
-        raise ValidationDomainError(f"Tipo de agente invalido: {tipo_agente!r}.")
+    try:
+        agente = graph.obtener_agente(tipo_agente)
+        if agente is None:
+            raise ValidationDomainError(f"Tipo de agente invalido: {tipo_agente!r}.")
 
-    ciudad_cero = graph.obtener_ciudad(ciudad_paciente_cero)
-    if ciudad_cero is None:
-        raise ValidationDomainError(f"Ciudad paciente cero desconocida: {ciudad_paciente_cero!r}.")
+        ciudad_cero = graph.obtener_ciudad(ciudad_paciente_cero)
+        if ciudad_cero is None:
+            raise ValidationDomainError(f"Ciudad paciente cero desconocida: {ciudad_paciente_cero!r}.")
 
-    ciudades_catalogo = graph.listar_ciudades()
+        ciudades_catalogo = graph.listar_ciudades()
+    except ValidationDomainError:
+        raise
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al consultar catalogo en Neo4j: {exc}") from exc
+
     ciudad_cero_id = str(ciudad_cero["id"])
 
     try:
@@ -210,7 +258,12 @@ def crear_nueva_partida(
     except psycopg.Error as exc:
         raise ServiceUnavailableError(f"Error al crear la partida en PostgreSQL: {exc}") from exc
 
-    graph.inicializar_estado_partida(id_partida, agente["tipo_agente"])
+    try:
+        graph.inicializar_estado_partida(id_partida, agente["tipo_agente"])
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al inicializar la partida en Neo4j: {exc}") from exc
+
+    _invalidar_cache_grafo_partida(id_partida)
     return obtener_estado_partida(id_partida)
 
 
@@ -235,7 +288,7 @@ def listar_partidas_registradas(
 
 
 def obtener_estado_partida(id_partida: int) -> dict[str, Any]:
-    """Combina persistencia relacional, cache Redis y grafo dinamico en una sola vista."""
+    """Combina persistencia relacional, cache Redis y grafo Neo4j en una sola vista."""
     if id_partida <= 0:
         raise ValidationDomainError("id_partida debe ser un entero positivo.")
 
@@ -256,14 +309,21 @@ def obtener_estado_partida(id_partida: int) -> dict[str, Any]:
     except psycopg.Error as exc:
         raise ServiceUnavailableError(f"Error al leer la partida en PostgreSQL: {exc}") from exc
 
-    ciudades_catalogo = graph.listar_ciudades()
+    try:
+        ciudades_catalogo = graph.listar_ciudades()
+        tipo_agente = str(detalle["tipo_agente"])
+        mutaciones, _ = _obtener_mutaciones_partida_cacheadas(id_partida, tipo_agente)
+        rutas, _ = _obtener_rutas_partida_cacheadas(id_partida)
+        cadena_contagio = graph.obtener_cadena_contagio(id_partida)
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al leer el estado de la partida en Neo4j: {exc}") from exc
+
     ciudades_estado, _ = _armar_ciudades_estado(
         ciudades_catalogo=ciudades_catalogo,
         registros_dia=registros_dia,
         ciudad_paciente_cero=str(detalle["ciudad_paciente_cero"]),
     )
 
-    # Si no existia historial para el dia, calcula totales desde el arreglo de ciudades.
     if int(totales_dia.get("ciudades_registradas", 0)) > 0:
         poblacion_total = int(totales_dia["poblacion_total"])
         sanos_total = int(totales_dia["sanos"])
@@ -276,12 +336,6 @@ def obtener_estado_partida(id_partida: int) -> dict[str, Any]:
         infectados_total = sum(c["infectados"] for c in ciudades_estado)
         muertos_total = sum(c["muertos"] for c in ciudades_estado)
         puntos_ganados_dia = 0
-
-    tipo_agente = str(detalle["tipo_agente"])
-    adquiridas = graph.obtener_mutaciones_adquiridas(id_partida)
-    mutaciones = _evaluar_arbol_mutaciones(tipo_agente, adquiridas)
-    rutas = graph.listar_rutas(id_partida=id_partida)
-    cadena_contagio = graph.obtener_cadena_contagio(id_partida)
 
     return {
         "partida": detalle,
@@ -305,7 +359,7 @@ def obtener_estado_partida(id_partida: int) -> dict[str, Any]:
 
 
 def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
-    """Ejecuta uno o varios dias de simulacion, actualiza el grafo y persiste en PostgreSQL."""
+    """Ejecuta uno o varios dias de simulacion, actualiza Neo4j y persiste en PostgreSQL."""
     if id_partida <= 0:
         raise ValidationDomainError("id_partida debe ser un entero positivo.")
     if dias < 1 or dias > 30:
@@ -313,6 +367,7 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
 
     graph = get_graph_port()
     game_cache = get_game_cache_service()
+    rutas_cambiaron = False
 
     try:
         detalle = game_cache.obtener_detalle_partida(id_partida)
@@ -341,7 +396,7 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
             ciudad_paciente_cero=str(detalle["ciudad_paciente_cero"]),
         )
 
-        # Obtiene los objetos completos de las mutaciones ya adquiridas.
+        # Obtiene los atributos de las mutaciones ya adquiridas en Neo4j.
         adquiridas_ids = {item["id_mutacion"] for item in graph.obtener_mutaciones_adquiridas(id_partida)}
         mutaciones_activas = [
             mut for mut in graph.listar_mutaciones(tipo_agente) if mut["id"] in adquiridas_ids
@@ -374,7 +429,7 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
                 estado_partida=resultado_dia["estado_partida"],
             )
 
-            # Sincroniza cambios de flujo y cadena de contagio en el puerto de grafo.
+            # Sincroniza cambios de flujo y cadena de contagio en Neo4j.
             for ruta_mod in resultado_dia["rutas_modificadas"]:
                 graph.actualizar_ruta_partida(
                     id_partida=id_partida,
@@ -382,6 +437,8 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
                     flujo=ruta_mod["flujo"],
                     estado=ruta_mod["estado"],
                 )
+                rutas_cambiaron = True
+
             for contagio in resultado_dia["contagios_nuevos"]:
                 graph.registrar_contagio_ciudad(
                     id_partida=id_partida,
@@ -390,7 +447,6 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
                     dia=contagio["dia"],
                 )
 
-            # Actualiza variables locales para la siguiente iteracion si dias > 1.
             dia_actual = dia_siguiente
             puntos_actuales = int(resultado_dia["puntos_saldo"])
             nivel_alerta = str(resultado_dia["nivel_alerta"])
@@ -411,20 +467,21 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
         raise
     except ValueError as exc:
         raise ValidationDomainError(str(exc)) from exc
-    except psycopg.Error as exc:
+    except (psycopg.Error, Neo4jError, OSError) as exc:
         raise ServiceUnavailableError(f"Error al persistir el avance del turno: {exc}") from exc
+
+    if rutas_cambiaron:
+        get_cache_service().delete(_build_rutas_partida_key(id_partida))
 
     return obtener_estado_partida(id_partida)
 
 
-def obtener_mutaciones_partida(id_partida: int) -> list[dict[str, Any]]:
-    """Lista las mutaciones del agente de una partida con su estado actual."""
+def obtener_mutaciones_partida(id_partida: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Lista las mutaciones de una partida usando Cache-Aside en Redis sobre Neo4j."""
     if id_partida <= 0:
         raise ValidationDomainError("id_partida debe ser un entero positivo.")
 
     game_cache = get_game_cache_service()
-    graph = get_graph_port()
-
     try:
         detalle = game_cache.obtener_detalle_partida(id_partida)
     except psycopg.Error as exc:
@@ -433,12 +490,14 @@ def obtener_mutaciones_partida(id_partida: int) -> list[dict[str, Any]]:
     if detalle is None:
         raise NotFoundError(f"No existe la partida con id_partida={id_partida}.")
 
-    adquiridas = graph.obtener_mutaciones_adquiridas(id_partida)
-    return _evaluar_arbol_mutaciones(str(detalle["tipo_agente"]), adquiridas)
+    try:
+        return _obtener_mutaciones_partida_cacheadas(id_partida, str(detalle["tipo_agente"]))
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al consultar mutaciones en Neo4j: {exc}") from exc
 
 
 def comprar_mutacion_partida(id_partida: int, id_mutacion: str) -> dict[str, Any]:
-    """Valida prerrequisitos, descuenta puntos y registra la mutacion en la partida."""
+    """Valida disponibilidad en Neo4j, descuenta puntos, registra mutacion e invalida cache."""
     if id_partida <= 0:
         raise ValidationDomainError("id_partida debe ser un entero positivo.")
 
@@ -456,8 +515,10 @@ def comprar_mutacion_partida(id_partida: int, id_mutacion: str) -> dict[str, Any
         raise ConflictError("No se pueden comprar mutaciones en una partida finalizada.")
 
     tipo_agente = str(detalle["tipo_agente"])
-    adquiridas = graph.obtener_mutaciones_adquiridas(id_partida)
-    arbol = _evaluar_arbol_mutaciones(tipo_agente, adquiridas)
+    try:
+        arbol = _evaluar_arbol_mutaciones(id_partida, tipo_agente)
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al validar mutaciones en Neo4j: {exc}") from exc
 
     objetivo = next((m for m in arbol if m["id"] == id_mutacion), None)
     if objetivo is None:
@@ -489,21 +550,55 @@ def comprar_mutacion_partida(id_partida: int, id_mutacion: str) -> dict[str, Any
     except psycopg.Error as exc:
         raise ServiceUnavailableError(f"Error al actualizar puntos en PostgreSQL: {exc}") from exc
 
-    graph.registrar_mutacion_adquirida(
-        id_partida=id_partida,
-        id_mutacion=id_mutacion,
-        dia=int(detalle["dia_actual"]),
-    )
-    adquiridas_actualizadas = graph.obtener_mutaciones_adquiridas(id_partida)
-    arbol_actualizado = _evaluar_arbol_mutaciones(tipo_agente, adquiridas_actualizadas)
-    mutacion_actualizada = next(m for m in arbol_actualizado if m["id"] == id_mutacion)
+    try:
+        graph.registrar_mutacion_adquirida(
+            id_partida=id_partida,
+            id_mutacion=id_mutacion,
+            dia=int(detalle["dia_actual"]),
+        )
+        get_cache_service().delete(_build_mutaciones_partida_key(id_partida))
+        arbol_actualizado = _evaluar_arbol_mutaciones(id_partida, tipo_agente)
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al registrar mutacion en Neo4j: {exc}") from exc
 
+    mutacion_actualizada = next(m for m in arbol_actualizado if m["id"] == id_mutacion)
     return {
         "id_partida": id_partida,
         "mutacion": mutacion_actualizada,
         "puntos_restantes": nuevo_saldo,
         "mutaciones": arbol_actualizado,
     }
+
+
+def obtener_evolucion_partida(id_partida: int) -> dict[str, Any]:
+    """Consulta la evolucion completa de la enfermedad y cadena de contagio en Neo4j."""
+    if id_partida <= 0:
+        raise ValidationDomainError("id_partida debe ser un entero positivo.")
+
+    game_cache = get_game_cache_service()
+    graph = get_graph_port()
+    try:
+        detalle = game_cache.obtener_detalle_partida(id_partida)
+    except psycopg.Error as exc:
+        raise ServiceUnavailableError(f"Error al consultar la partida: {exc}") from exc
+
+    if detalle is None:
+        raise NotFoundError(f"No existe la partida con id_partida={id_partida}.")
+
+    try:
+        evolucion = graph.obtener_evolucion_enfermedad(id_partida)
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al consultar evolucion en Neo4j: {exc}") from exc
+
+    if evolucion is None:
+        return {
+            "id_partida": id_partida,
+            "tipo_agente": str(detalle["tipo_agente"]),
+            "nombre_agente": str(detalle["tipo_agente"]),
+            "mutaciones": [],
+            "cadena_contagio": [],
+        }
+    return evolucion
 
 
 def obtener_noticias_partida(
@@ -566,7 +661,7 @@ def obtener_historial_partida(id_partida: int, dia: int | None = None) -> dict[s
 
 
 def obtener_resumen_final_partida(id_partida: int) -> dict[str, Any]:
-    """Arma el resumen consolidado de cierre para la pantalla de fin de partida."""
+    """Arma el resumen consolidado de cierre combinando PostgreSQL y Neo4j."""
     if id_partida <= 0:
         raise ValidationDomainError("id_partida debe ser un entero positivo.")
 
@@ -587,8 +682,16 @@ def obtener_resumen_final_partida(id_partida: int) -> dict[str, Any]:
     except psycopg.Error as exc:
         raise ServiceUnavailableError(f"Error al obtener resumen final: {exc}") from exc
 
-    adquiridas = graph.obtener_mutaciones_adquiridas(id_partida)
-    cadena_contagio = graph.obtener_cadena_contagio(id_partida)
+    try:
+        evolucion = graph.obtener_evolucion_enfermedad(id_partida)
+        if evolucion is not None:
+            evolucion_mutaciones = evolucion["mutaciones"]
+            cadena_contagio = evolucion["cadena_contagio"]
+        else:
+            evolucion_mutaciones = graph.obtener_mutaciones_adquiridas(id_partida)
+            cadena_contagio = graph.obtener_cadena_contagio(id_partida)
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al leer evolucion final en Neo4j: {exc}") from exc
 
     return {
         "id_partida": id_partida,
@@ -604,8 +707,8 @@ def obtener_resumen_final_partida(id_partida: int) -> dict[str, Any]:
         "progreso_cura": int(detalle["progreso_cura"]),
         "puntos_restantes": int(detalle["puntos"]),
         "puntos_totales": int(ranking_fila["puntos_totales"]) if ranking_fila else 0,
-        "mutaciones_adquiridas": len(adquiridas),
-        "evolucion_mutaciones": adquiridas,
+        "mutaciones_adquiridas": len(evolucion_mutaciones),
+        "evolucion_mutaciones": evolucion_mutaciones,
         "cadena_contagio": cadena_contagio,
         "historial_global": historial_global,
     }
@@ -641,7 +744,7 @@ def finalizar_partida_manual(id_partida: int, estado_final: str) -> dict[str, An
 
 
 def eliminar_partida_registrada(id_partida: int) -> None:
-    """Elimina una partida, sus historiales en PostgreSQL, su cache y su estado en grafo."""
+    """Elimina una partida, sus historiales en PostgreSQL, su cache y su grafo en Neo4j."""
     if id_partida <= 0:
         raise ValidationDomainError("id_partida debe ser un entero positivo.")
 
@@ -658,4 +761,8 @@ def eliminar_partida_registrada(id_partida: int) -> None:
     if not eliminada:
         raise NotFoundError(f"No existe la partida con id_partida={id_partida}.")
 
-    graph.limpiar_estado_partida(id_partida)
+    _invalidar_cache_grafo_partida(id_partida)
+    try:
+        graph.limpiar_estado_partida(id_partida)
+    except (Neo4jError, OSError) as exc:
+        raise ServiceUnavailableError(f"Error al limpiar la partida en Neo4j: {exc}") from exc

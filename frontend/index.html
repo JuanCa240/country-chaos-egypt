@@ -113,41 +113,57 @@
                         <div class="agente-info">
                             <h2>Parasito</h2>
                         </div>
-
                     </label>
-
                 </fieldset>
-
+                
                 <!-- Formulario inferior -->
                 <div class="formulario-inferior">
 
-                    <!-- Nombre de la enfermedad -->
-                    <div class="campo-nombre">
+                    <!-- Campos de información -->
+                    <div class="campos-partida">
 
-                        <label for="nombre-enfermedad"> Escogue el nombre de tu enfermedad </label>
+                        <!-- Nombre del jugador -->
+                        <div class="campo-nombre">
+                            <label for="nombre-jugador"> Nombre del jugador </label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="nombre-jugador"
+                                name="nombre_jugador"
+                                placeholder="Introduce tu nombre..."
+                                maxlength="50"
+                                autocomplete="off"
+                                required
+                            >
+                        </div>
 
-                        <input
-                            type="text"
-                            class="form-control"
-                            id="nombre-enfermedad"
-                            name="nombre"
-                            placeholder="Introduce un nombre..."
-                            maxlength="50"
-                            autocomplete="off"
-                            required
-                        >
+                        <!-- Nombre de la enfermedad -->
+                        <div class="campo-nombre">
+                            <label for="nombre-enfermedad"> Nombre de la enfermedad </label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="nombre-enfermedad"
+                                name="nombre"
+                                placeholder="Introduce un nombre..."
+                                maxlength="50"
+                                autocomplete="off"
+                                required
+                            >
 
+                        </div>
                     </div>
 
                     <!-- Botón para continuar -->
-                    <button type="submit" class="btn btn-primary btn-continuar" id="btn-continuar">
+                    <button
+                        type="submit"
+                        class="btn btn-primary btn-continuar"
+                        id="btn-continuar">
                         Elegir paciente cero
                     </button>
 
                 </div>
-
             </form>
-
         </section>
         
     </main>

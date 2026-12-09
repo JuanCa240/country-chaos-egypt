@@ -131,6 +131,26 @@ class ContagioCiudadResponse(BaseModel):
     dia: int = Field(ge=0)
 
 
+class EvolucionMutacionItemResponse(BaseModel):
+    """Registro cronologico de una mutacion adquirida en el grafo."""
+
+    id_mutacion: str
+    nombre: str
+    categoria: str
+    dia: int = Field(ge=0)
+    orden: int = Field(ge=1)
+
+
+class EvolucionEnfermedadResponse(BaseModel):
+    """Evolucion completa de la enfermedad y cadena de contagio desde Neo4j."""
+
+    id_partida: int = Field(ge=1)
+    tipo_agente: TipoAgente
+    nombre_agente: str
+    mutaciones: list[EvolucionMutacionItemResponse] = Field(default_factory=list)
+    cadena_contagio: list[ContagioCiudadResponse] = Field(default_factory=list)
+
+
 class EstadoJuegoResponse(BaseModel):
     """Fotografia completa de una partida para renderizar la pantalla en vivo."""
 

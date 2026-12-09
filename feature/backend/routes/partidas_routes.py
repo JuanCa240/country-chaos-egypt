@@ -10,6 +10,7 @@ from feature.backend.models.partida import (
     ComprarMutacionRequest,
     CrearPartidaRequest,
     EstadoJuegoResponse,
+    EvolucionEnfermedadResponse,
     FinalizarPartidaRequest,
     HistorialPartidaResponse,
     MutacionAdquiridaResponse,
@@ -25,6 +26,7 @@ from feature.backend.services.partida_service import (
     finalizar_partida_manual,
     listar_partidas_registradas,
     obtener_estado_partida,
+    obtener_evolucion_partida,
     obtener_historial_partida,
     obtener_mutaciones_partida,
     obtener_noticias_partida,
@@ -105,9 +107,26 @@ def avanzar_dia(
     response_model=list[MutacionItemResponse],
     summary="Consultar arbol de mutaciones de la partida",
 )
-def listar_mutaciones_de_partida(id_partida: int) -> list[dict[str, object]]:
+def listar_mutaciones_de_partida(
+    id_partida: int,
+    response: Response,
+) -> list[dict[str, object]]:
     """Devuelve las mutaciones disponibles, adquiridas y bloqueadas de la partida."""
-    return obtener_mutaciones_partida(id_partida)
+    datos, meta = obtener_mutaciones_partida(id_partida)
+    response.headers["X-Cache-Hit"] = str(bool(meta.get("hit", False))).lower()
+    response.headers["X-Cache-Source"] = str(meta.get("source", "unknown"))
+    response.headers["X-Cache-Elapsed-Ms"] = str(meta.get("elapsed_ms", 0))
+    return datos
+
+
+@router.get(
+    "/{id_partida}/evolucion",
+    response_model=EvolucionEnfermedadResponse,
+    summary="Consultar grafo de evolucion de la enfermedad en Neo4j",
+)
+def evolucion_partida(id_partida: int) -> dict[str, object]:
+    """Devuelve las mutaciones adquiridas en orden y la cadena de contagio."""
+    return obtener_evolucion_partida(id_partida)
 
 
 @router.post(

@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from feature.backend.config.settings import get_settings
 from feature.backend.routes import ALL_ROUTERS
@@ -14,6 +19,28 @@ from feature.backend.services.exceptions import (
     ServiceUnavailableError,
     ValidationDomainError,
 )
+from feature.neo4j.connection import check_connection as check_neo4j_connection, managed_session
+from feature.neo4j.seed import seed_database
+
+
+def _asegurar_catalogo_neo4j() -> None:
+    """Verifica si el catalogo base existe en Neo4j y lo carga si esta vacio."""
+    if not check_neo4j_connection():
+        return
+    try:
+        with managed_session() as session:
+            rec = session.run("MATCH (c:Ciudad) RETURN count(c) AS total").single()
+            if rec is None or int(rec["total"]) == 0:
+                seed_database(session=session)
+    except Exception:
+        pass
+
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Ejecuta la preparacion inicial del grafo al arrancar la aplicacion."""
+    _asegurar_catalogo_neo4j()
+    yield
 
 
 def create_app() -> FastAPI:
@@ -24,6 +51,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description="API REST y motor de simulacion para Country Chaos: Egypt.",
+        lifespan=_lifespan,
     )
 
     # Configuracion de CORS para consumo desde el frontend.
@@ -55,17 +83,23 @@ def create_app() -> FastAPI:
 
     @application.get("/", tags=["Sistema"], summary="Informacion general de la API")
     def root() -> dict[str, str]:
-        """Retorna el nombre, estado y ruta de documentacion de la API."""
+        """Retorna el nombre, estado y rutas principales de la aplicacion."""
         return {
             "app": settings.app_name,
             "version": settings.app_version,
             "docs": "/docs",
             "health": "/api/health",
+            "web": "/web/",
         }
 
-    # Montaje de todos los grupos de rutas del backend.
+    # Montaje de todos los grupos de rutas de la API.
     for router in ALL_ROUTERS:
         application.include_router(router)
+
+    # Servicio de archivos estaticos del frontend bajo /web.
+    frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
+    if frontend_dir.is_dir():
+        application.mount("/web", StaticFiles(directory=str(frontend_dir), html=True), name="frontend")
 
     return application
 

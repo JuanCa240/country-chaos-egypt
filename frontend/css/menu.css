@@ -240,13 +240,22 @@
 }
 
 
-/* =========================================
-   FORMULARIO INFERIOR
-   ========================================= */
+/* FORMULARIO INFERIOR */
 
 .formulario-inferior {
     display: flex;
-    align-items: flex-end;
+    flex-direction: column;
+    align-items: stretch;
+
+    gap: var(--espaciado-mediano);
+}
+
+
+/* CONTENEDOR DE LOS CAMPOS */
+
+.campos-partida {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
     gap: var(--espaciado-mediano);
 }
@@ -285,11 +294,16 @@
 }
 
 
-/* Botón continuar */
+/* BOTÓN CONTINUAR */
+
 .btn-continuar {
     min-height: 52px;
     font-size: 18px;
+
     background-color: var(--dorado);
+
+    align-self: center;
+    min-width: 280px;
 }
 
 

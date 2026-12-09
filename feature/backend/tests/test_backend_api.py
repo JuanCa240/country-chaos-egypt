@@ -120,6 +120,11 @@ class TestBackendAPI(unittest.TestCase):
         self.assertEqual(status_health, 200)
         self.assertTrue(health["services"]["postgres"]["ok"])
         self.assertTrue(health["services"]["redis"]["ok"])
+        self.assertTrue(health["services"]["neo4j"]["ok"])
+
+        status_web, _, web_html = self._request("GET", "/web/")
+        self.assertEqual(status_web, 200)
+        self.assertIn("Country Chaos: Egypt", web_html)
 
         status_stats, _, stats = self._request("GET", "/api/cache/stats")
         self.assertEqual(status_stats, 200)
@@ -214,6 +219,13 @@ class TestBackendAPI(unittest.TestCase):
             intentos += 1
 
         if estado_avanzado["partida"]["estado_partida"] == "EN_CURSO" and estado_avanzado["indicadores"]["puntos"] >= 12:
+            # Verifica cache HIT sobre mutaciones en Neo4j antes de comprar.
+            status_m1, _, _ = self._request("GET", f"/api/partidas/{id_partida}/mutaciones")
+            self.assertEqual(status_m1, 200)
+            status_m2, headers_m2, _ = self._request("GET", f"/api/partidas/{id_partida}/mutaciones")
+            self.assertEqual(status_m2, 200)
+            self.assertEqual(headers_m2.get("x-cache-hit"), "true")
+
             puntos_antes = int(estado_avanzado["indicadores"]["puntos"])
             status_buy, _, compra = self._request(
                 "POST",
@@ -223,6 +235,22 @@ class TestBackendAPI(unittest.TestCase):
             self.assertEqual(status_buy, 200)
             self.assertEqual(compra["puntos_restantes"], puntos_antes - 12)
             self.assertEqual(compra["mutacion"]["estado"], "ADQUIRIDA")
+
+            # Verifica invalidacion del cache de mutaciones y consulta de evolucion en Neo4j.
+            status_m3, headers_m3, muts_tras_compra = self._request(
+                "GET",
+                f"/api/partidas/{id_partida}/mutaciones",
+            )
+            self.assertEqual(status_m3, 200)
+            self.assertEqual(headers_m3.get("x-cache-hit"), "false")
+            mut_comprada = next(m for m in muts_tras_compra if m["id"] == "VIR_INF_01")
+            self.assertEqual(mut_comprada["estado"], "ADQUIRIDA")
+
+            status_ev, _, evolucion = self._request("GET", f"/api/partidas/{id_partida}/evolucion")
+            self.assertEqual(status_ev, 200)
+            self.assertEqual(evolucion["tipo_agente"], "VIRUS")
+            self.assertEqual(len(evolucion["mutaciones"]), 1)
+            self.assertEqual(evolucion["mutaciones"][0]["id_mutacion"], "VIR_INF_01")
 
             # Compra duplicada debe rechazarse con 409.
             status_dup, _, _ = self._request(

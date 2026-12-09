@@ -1,52 +1,11 @@
-/* REGISTROS FICTICIOS PARA PRUEBAS */
 
-const partidas = [
-    {
-        id_partida: 1,
-        nombre_jugador: "Jugador 1",
-        nombre_enfermedad: "SIMON-1",
-        tipo_agente: "VIRUS",
-        estado_partida: "VICTORIA",
-        dia_actual: 30,
-        puntos_totales: 500
+/* CONFIGURACIÓN DE LA API */
 
-    },
-    {
-        id_partida: 2,
-        nombre_jugador: "Jugador 2",
-        nombre_enfermedad: "NILO-Z",
-        tipo_agente: "BACTERIA",
-        estado_partida: "DERROTA",
-        dia_actual: 42,
-        puntos_totales: 500
-
-    },
-    {
-        id_partida: 3,
-        nombre_jugador: "Jugador 3",
-        nombre_enfermedad: "MOMIA",
-        tipo_agente: "HONGO",
-        estado_partida: "VICTORIA",
-        dia_actual: 51,
-        puntos_totales: 500
-
-    },
-    {
-        id_partida: 4,
-        nombre_jugador: "Jugador 4",
-        nombre_enfermedad: "EGYPT-X",
-        tipo_agente: "PARASITO",
-        estado_partida: "DERROTA",
-        dia_actual: 65,
-        puntos_totales: 500
-    }
-];
-
+const API_URL = "http://127.0.0.1:8000/api/ranking";
 
 /* INFORMACIÓN VISUAL DE LOS AGENTES */
 
 const agentes = {
-
     VIRUS: {
         nombre: "Virus",
         imagen: "virus.png"
@@ -63,20 +22,24 @@ const agentes = {
     },
 
     PARASITO: {
-        nombre: "Parásito",
+        nombre: "Parasito",
         imagen: "parasito.png"
     }
-
 };
-
 
 /* ELEMENTOS DEL HTML */
 
 const tabla = document.getElementById("ranking-registros");
 const mensajeVacio = document.getElementById("ranking-vacio");
+const mensajeCarga = document.getElementById("ranking-cargando");
+const mensajeError = document.getElementById("ranking-error");
 const total = document.getElementById("ranking-total");
 
 const filtros = document.querySelectorAll(".filtro-btn");
+
+/* CONTROL DE SOLICITUDES */
+
+let controladorSolicitud = null;
 
 
 /* FUNCIÓN PARA CREAR UNA CELDA */
@@ -85,8 +48,8 @@ function crearCelda(valor) {
 
     const celda = document.createElement("td");
     celda.textContent = valor;
-    return celda;
 
+    return celda;
 }
 
 
@@ -100,10 +63,10 @@ function mostrarPartidas(registros) {
     // Mostrar mensaje si no existen registros.
     mensajeVacio.hidden = registros.length !== 0;
 
-    // Actualizar el contador.
+    // Actualizar contador de resultados.
     total.textContent = `${registros.length} partidas registradas`;
 
-    // Recorrer los registros.
+    // Recorrer los registros recibidos.
     registros.forEach(function (partida, indice) {
 
         const fila = document.createElement("tr");
@@ -112,6 +75,7 @@ function mostrarPartidas(registros) {
         fila.appendChild(crearCelda(indice + 1));
         fila.appendChild(crearCelda(partida.nombre_jugador));
         fila.appendChild(crearCelda(partida.nombre_enfermedad));
+
 
         /* CELDA DEL AGENTE */
 
@@ -125,15 +89,17 @@ function mostrarPartidas(registros) {
 
             const imagen = document.createElement("img");
             imagen.src = `../assets/icons/agents/${agente.imagen}`;
-
             imagen.alt = "";
 
             const nombre = document.createElement("span");
             nombre.textContent = agente.nombre;
+
             contenedorAgente.append(imagen, nombre);
 
         } else {
+
             contenedorAgente.textContent = "Desconocido";
+
         }
 
         celdaAgente.appendChild(contenedorAgente);
@@ -157,30 +123,136 @@ function mostrarPartidas(registros) {
             resultado.classList.add("resultado-derrota");
             resultado.textContent = "Derrota";
 
+        } else if (partida.estado_partida === "EN_CURSO") {
+
+            resultado.textContent = "En curso";
+
+        } else if (partida.estado_partida === "ESPERANDO") {
+
+            resultado.textContent = "Esperando";
+
         } else {
+
             resultado.textContent = partida.estado_partida;
+
         }
 
         celdaResultado.appendChild(resultado);
         fila.appendChild(celdaResultado);
 
 
-        /* DÍAS DE LA PARTIDA */
+        /* DÍAS Y PUNTOS */
 
         fila.appendChild(crearCelda(partida.dia_actual));
         fila.appendChild(crearCelda(partida.puntos_totales));
 
-
-        // Agregar la fila a la tabla.
+        // Agregar fila a la tabla.
         tabla.appendChild(fila);
 
     });
+
+}
+
+
+/* CONSULTAR EL RANKING DESDE FASTAPI */
+
+async function cargarPartidas(tipoAgente = "TODOS") {
+
+    // Cancelar una solicitud anterior si sigue pendiente.
+    if (controladorSolicitud) {
+        controladorSolicitud.abort();
+    }
+
+    const controlador = new AbortController();
+
+    controladorSolicitud = controlador;
+
+    // Preparar la interfaz.
+    tabla.replaceChildren();
+
+    mensajeCarga.hidden = false;
+    mensajeVacio.hidden = true;
+    mensajeError.hidden = true;
+
+    total.textContent = "Consultando partidas...";
+
+    try {
+
+        // Construir la URL del endpoint.
+        const url = new URL(API_URL);
+
+        // Agregar el filtro cuando sea necesario.
+        if (tipoAgente !== "TODOS") {
+
+            url.searchParams.set("tipo_agente", tipoAgente);
+
+        }
+
+        // Realizar la petición HTTP.
+        const respuesta = await fetch(url, {
+            method: "GET",
+            signal: controlador.signal
+        });
+
+        // Comprobar el estado HTTP.
+        if (!respuesta.ok) {
+
+            throw new Error(`Error HTTP: ${respuesta.status}`);
+
+        }
+
+        // Convertir la respuesta a JSON.
+        const registros = await respuesta.json();
+
+        // Comprobar que la respuesta sea un arreglo.
+        if (!Array.isArray(registros)) {
+
+            throw new Error("Formato de respuesta incorrecto.");
+
+        }
+
+        // Mostrar los registros.
+        mostrarPartidas(registros);
+
+        // Información del caché para desarrollo.
+        console.log("Ranking consultado correctamente");
+        console.log("Cache HIT:", respuesta.headers.get("X-Cache-Hit"));
+        console.log("Origen:", respuesta.headers.get("X-Cache-Source"));
+        console.log("Tiempo:", respuesta.headers.get("X-Cache-Elapsed-Ms"), "ms");
+
+    } catch (error) {
+
+        // Una solicitud cancelada no representa un error de conexión.
+        if (error.name === "AbortError") {
+
+            return;
+
+        }
+
+        console.error("Error al consultar el ranking:", error);
+
+        mensajeError.hidden = false;
+        mensajeVacio.hidden = true;
+
+        total.textContent = "Información no disponible";
+
+    } finally {
+
+        // Evitar que una solicitud anterior altere el estado actual.
+        if (controladorSolicitud === controlador) {
+
+            mensajeCarga.hidden = true;
+            controladorSolicitud = null;
+
+        }
+    }
 }
 
 
 /* EVENTOS DE LOS FILTROS */
 
 filtros.forEach(function (boton) {
+
     boton.addEventListener("click", function () {
 
         // Recuperar el agente seleccionado.
@@ -188,33 +260,32 @@ filtros.forEach(function (boton) {
 
         // Actualizar el estilo de los botones.
         filtros.forEach(function (filtro) {
+
             filtro.classList.remove("activo");
+            filtro.setAttribute("aria-pressed", "false");
 
         });
 
         boton.classList.add("activo");
+        boton.setAttribute("aria-pressed", "true");
 
-        // Filtrar los registros.
-        if (agenteSeleccionado === "TODOS") {
+        // Consultar nuevamente el backend.
+        cargarPartidas(agenteSeleccionado);
 
-            mostrarPartidas(partidas);
-
-        } else {
-
-            const partidasFiltradas = partidas.filter(
-                function (partida) {
-
-                    return partida.tipo_agente === agenteSeleccionado;
-
-                }
-            );
-
-            mostrarPartidas(partidasFiltradas);
-
-        }
     });
+
 });
 
-/* CARGA INICIAL DE LOS REGISTROS */
 
-mostrarPartidas(partidas);
+/* CARGA INICIAL DEL RANKING */
+
+filtros.forEach(function (filtro) {
+
+    filtro.setAttribute(
+        "aria-pressed",
+        String(filtro.classList.contains("activo"))
+    );
+
+});
+
+cargarPartidas();

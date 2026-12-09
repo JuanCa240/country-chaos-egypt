@@ -93,24 +93,35 @@
 
             </div>
 
-            <!-- Mensaje cuando no existen registros -->
-            <p id="ranking-vacio" class="ranking-vacio" hidden> No hay partidas registradas. </p>
+            <!-- ESTADO DE CARGA -->
+            <p id="ranking-cargando" class="ranking-cargando" role="status" hidden>
+                Consultando historial de partidas...
+            </p>
 
+            <!-- ESTADO SIN REGISTROS -->
+
+            <p id="ranking-vacio" class="ranking-vacio" role="status" hidden>
+                No hay partidas registradas.
+            </p>
+
+            <!-- ESTADO DE ERROR -->
+
+            <p id="ranking-error" class="ranking-error" role="alert" hidden>
+                No fue posible consultar el historial.
+                Comprueba la conexión con el servidor.
+            </p>
+            
         </section>
 
         <!-- Información inferior -->
         <section class="ranking-informacion">
-
             <span id="ranking-total"> 0 partidas registradas </span>
-            <span class="ranking-demo"> Datos de demostración </span>
-
         </section>
 
         <!-- Navegación -->
         <footer class="ranking-navegacion">
 
             <a href="../index.html" class="btn btn-secondary"> Volver al menú principal </a>
-
         </footer>
     </main>
 
@@ -118,5 +129,4 @@
     <div class="borde-egipcio"></div>
 
 </body>
-
 </html>

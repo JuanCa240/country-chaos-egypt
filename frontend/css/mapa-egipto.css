@@ -119,3 +119,71 @@
 .mapa-marcador.seleccionado .mapa-marcador-nombre {
     opacity: 1;
 }
+
+/* CAPA SVG DE RUTAS DEL GRAFO */
+
+.mapa-rutas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.ruta-linea {
+    stroke-width: 0.45;
+    stroke-linecap: round;
+    opacity: 0.72;
+    transition: opacity 0.25s ease, stroke 0.25s ease;
+}
+
+.ruta-carretera {
+    stroke: #7A542E;
+}
+
+.ruta-fluvial {
+    stroke: #1B7FC4;
+    stroke-width: 0.6;
+}
+
+.ruta-aereo {
+    stroke: #6A44B8;
+    stroke-dasharray: 1.2 1.2;
+}
+
+.ruta-maritimo {
+    stroke: #0E8A78;
+    stroke-dasharray: 2 1;
+}
+
+.ruta-linea[data-estado="RESTRINGIDA"] {
+    stroke: #E68A00;
+    stroke-dasharray: 1.5 1.2;
+    opacity: 0.55;
+}
+
+.ruta-linea[data-estado="CASI_CERRADA"],
+.ruta-linea[data-estado="CERRADA"] {
+    stroke: #C62828;
+    stroke-dasharray: 0.8 1.8;
+    opacity: 0.35;
+}
+
+/* ESTADOS EPIDEMIOLOGICOS DE LOS MARCADORES */
+
+.mapa-marcador.estado-sana {
+    background-color: var(--dorado);
+}
+
+.mapa-marcador.estado-infectada {
+    background-color: #F57C00;
+}
+
+.mapa-marcador.estado-critica {
+    background-color: var(--rojo);
+}
+
+.mapa-marcador.estado-colapsada {
+    background-color: #2B2B2B;
+}

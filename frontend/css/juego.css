@@ -986,3 +986,27 @@
 .mutacion-icono {
     filter: grayscale(100%);
 }
+
+/* CONTROLES DE TURNO Y LEYENDA EPIDEMIOLOGICA */
+
+.juego-controles {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.juego-controles .btn {
+    white-space: nowrap;
+}
+
+.mutacion-boton:not(:disabled) {
+    cursor: pointer;
+}
+
+.leyenda-infectada {
+    background-color: #F57C00;
+}
+
+.leyenda-critica {
+    background-color: var(--rojo);
+}

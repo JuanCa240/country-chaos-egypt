@@ -1,18 +1,13 @@
-/* COMPONENTE REUTILIZABLE DEL MAPA */
+/* Componente reutilizable del mapa interactivo de Egipto con marcadores y rutas. */
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/* Crea los marcadores de ciudades sobre la imagen base y gestiona su seleccion. */
 export function inicializarMapa(contenedor, elementos, alSeleccionar) {
-
-    // Obtener la capa de marcadores.
     const capaMarcadores = contenedor.querySelector(".mapa-marcadores");
-
-    // Limpiar los elementos anteriores.
     capaMarcadores.replaceChildren();
 
-
-    /* GENERAR MARCADORES */
-
     elementos.forEach(function (elemento) {
-
         const marcador = document.createElement("button");
         marcador.type = "button";
         marcador.classList.add("mapa-marcador");
@@ -20,48 +15,107 @@ export function inicializarMapa(contenedor, elementos, alSeleccionar) {
         marcador.setAttribute("aria-label", elemento.nombre);
         marcador.setAttribute("aria-pressed", "false");
 
-
-        /* POSICIÓN VISUAL */
-
         marcador.style.left = `${elemento.x}%`;
         marcador.style.top = `${elemento.y}%`;
-
-
-        /* NOMBRE DEL MARCADOR */
 
         const nombre = document.createElement("span");
         nombre.classList.add("mapa-marcador-nombre");
         nombre.textContent = elemento.nombre;
         marcador.appendChild(nombre);
 
-
-        /* EVENTO DE SELECCIÓN */
-
         marcador.addEventListener("click", function () {
-
             const marcadores = capaMarcadores.querySelectorAll(".mapa-marcador");
-
             marcadores.forEach(function (item) {
-
                 item.classList.remove("seleccionado");
                 item.setAttribute("aria-pressed", "false");
-
             });
 
             marcador.classList.add("seleccionado");
             marcador.setAttribute("aria-pressed", "true");
 
-            // Comunicar la selección a la pantalla.
             if (typeof alSeleccionar === "function") {
-
                 alSeleccionar(elemento);
             }
         });
 
-
-        /* AGREGAR MARCADOR AL MAPA */
-        
         capaMarcadores.appendChild(marcador);
     });
+}
 
+/* Selecciona visualmente una ciudad por su identificador estable (ej. EGY_004). */
+export function seleccionarCiudadEnMapa(contenedor, ciudadId) {
+    const capaMarcadores = contenedor.querySelector(".mapa-marcadores");
+    if (!capaMarcadores) {
+        return;
+    }
+    const marcadores = capaMarcadores.querySelectorAll(".mapa-marcador");
+    marcadores.forEach(function (item) {
+        const activa = item.dataset.id === ciudadId;
+        item.classList.toggle("seleccionado", activa);
+        item.setAttribute("aria-pressed", String(activa));
+    });
+}
+
+/* Actualiza el color de cada marcador segun el nivel de contagio de la ciudad. */
+export function actualizarMarcadoresMapa(contenedor, ciudades) {
+    const capaMarcadores = contenedor.querySelector(".mapa-marcadores");
+    if (!capaMarcadores) {
+        return;
+    }
+
+    const porId = new Map(ciudades.map((c) => [c.id, c]));
+    capaMarcadores.querySelectorAll(".mapa-marcador").forEach(function (marcador) {
+        const ciudad = porId.get(marcador.dataset.id);
+        if (!ciudad) {
+            return;
+        }
+
+        marcador.classList.remove("estado-sana", "estado-infectada", "estado-critica", "estado-colapsada");
+        const poblacion = ciudad.poblacion || 1;
+        const afectados = (ciudad.infectados || 0) + (ciudad.muertos || 0);
+        const proporcion = afectados / poblacion;
+
+        if (ciudad.sanos === 0 && ciudad.infectados === 0 && ciudad.muertos > 0) {
+            marcador.classList.add("estado-colapsada");
+        } else if (proporcion >= 0.35 || (ciudad.muertos || 0) >= poblacion * 0.1) {
+            marcador.classList.add("estado-critica");
+        } else if (afectados > 0) {
+            marcador.classList.add("estado-infectada");
+        } else {
+            marcador.classList.add("estado-sana");
+        }
+    });
+}
+
+/* Dibuja las rutas dinamicas del grafo sobre el mapa usando una capa SVG. */
+export function dibujarRutasMapa(contenedor, ciudades, rutas) {
+    let svg = contenedor.querySelector("svg.mapa-rutas");
+    if (!svg) {
+        svg = document.createElementNS(SVG_NS, "svg");
+        svg.classList.add("mapa-rutas");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("preserveAspectRatio", "none");
+        svg.setAttribute("aria-hidden", "true");
+        contenedor.appendChild(svg);
+    }
+
+    svg.replaceChildren();
+    const coords = new Map(ciudades.map((c) => [c.id, c]));
+
+    rutas.forEach(function (ruta) {
+        const origen = coords.get(ruta.origen);
+        const destino = coords.get(ruta.destino);
+        if (!origen || !destino) {
+            return;
+        }
+
+        const linea = document.createElementNS(SVG_NS, "line");
+        linea.setAttribute("x1", String(origen.x));
+        linea.setAttribute("y1", String(origen.y));
+        linea.setAttribute("x2", String(destino.x));
+        linea.setAttribute("y2", String(destino.y));
+        linea.classList.add("ruta-linea", `ruta-${String(ruta.tipo || "").toLowerCase()}`);
+        linea.dataset.estado = ruta.estado || "ABIERTA";
+        svg.appendChild(linea);
+    });
 }

@@ -67,7 +67,35 @@ function acortarTexto(texto, maximo = 16) {
     return texto.length > maximo ? `${texto.slice(0, maximo - 1)}…` : texto;
 }
 
-/* Dibuja el grafo real de evolucion de la enfermedad recibido desde Neo4j. */
+/* Divide un nombre largo en hasta dos lineas cortas dentro del nodo SVG. */
+function dividirEtiqueta(texto, maxPorLinea = 13) {
+    if (!texto) {
+        return [""];
+    }
+    const palabras = texto.trim().split(/\s+/);
+    const lineas = [];
+    let actual = "";
+    palabras.forEach(function (palabra) {
+        const intento = actual ? `${actual} ${palabra}` : palabra;
+        if (intento.length <= maxPorLinea) {
+            actual = intento;
+        } else {
+            if (actual) {
+                lineas.push(actual);
+            }
+            actual = palabra.length > maxPorLinea ? acortarTexto(palabra, maxPorLinea) : palabra;
+        }
+    });
+    if (actual) {
+        lineas.push(actual);
+    }
+    if (lineas.length > 2) {
+        return [lineas[0], acortarTexto(lineas.slice(1).join(" "), maxPorLinea)];
+    }
+    return lineas;
+}
+
+/* Dibuja el arbol real de evolucion desde Neo4j conectando cada mutacion con sus prerrequisitos. */
 function renderizarGrafoEvolucion(datos) {
     if (!grafoSvg) {
         return;
@@ -79,36 +107,98 @@ function renderizarGrafoEvolucion(datos) {
     grupoConexiones.setAttribute("class", "grafo-conexiones");
     grafoSvg.appendChild(grupoConexiones);
 
-    const raizX = 130;
-    const raizY = 300;
+    const ordenCategorias = { INFECCION: 0, RESISTENCIA: 1, LETALIDAD: 2 };
+    const porId = new Map(mutaciones.map((m) => [m.id_mutacion, m]));
+    const nivelCache = new Map();
 
-    // Dibuja los nodos de mutaciones en orden cronologico repartidos en columnas.
-    const nodos = mutaciones.map(function (mut, indice) {
-        const columna = Math.floor(indice / 4);
-        const fila = indice % 4;
-        const filasEnColumna = Math.min(4, mutaciones.length - columna * 4);
-        const espaciadoY = 460 / (filasEnColumna + 1);
-        return {
-            x: 330 + columna * 180,
-            y: 70 + espaciadoY * (fila + 1),
-            mut,
-        };
+    // Calcula el nivel jerarquico de cada mutacion segun sus relaciones :REQUIERE.
+    function calcularNivel(idMut, visitados = new Set()) {
+        if (nivelCache.has(idMut)) {
+            return nivelCache.get(idMut);
+        }
+        if (visitados.has(idMut)) {
+            return 1;
+        }
+        visitados.add(idMut);
+        const item = porId.get(idMut);
+        const prereqs = Array.isArray(item?.prerrequisitos)
+            ? item.prerrequisitos.filter((p) => porId.has(p))
+            : [];
+        const nivel =
+            prereqs.length === 0
+                ? 1
+                : 1 + Math.max(...prereqs.map((p) => calcularNivel(p, visitados)));
+        nivelCache.set(idMut, nivel);
+        return nivel;
+    }
+
+    const columnas = new Map();
+    mutaciones.forEach(function (mut) {
+        const nivel = calcularNivel(mut.id_mutacion);
+        if (!columnas.has(nivel)) {
+            columnas.set(nivel, []);
+        }
+        columnas.get(nivel).push(mut);
     });
 
-    // Ajusta el viewBox si hay varias columnas de mutaciones.
-    const anchoNecesario = Math.max(800, 360 + Math.ceil(mutaciones.length / 4) * 190);
-    grafoSvg.setAttribute("viewBox", `0 0 ${anchoNecesario} 600`);
+    // Ordena cada columna por categoria y orden cronologico para mantener ramas limpias.
+    columnas.forEach(function (lista) {
+        lista.sort(function (a, b) {
+            const ca = ordenCategorias[a.categoria] ?? 9;
+            const cb = ordenCategorias[b.categoria] ?? 9;
+            if (ca !== cb) {
+                return ca - cb;
+            }
+            return (a.orden || 0) - (b.orden || 0);
+        });
+    });
 
-    // Lineas desde el nodo raiz o el nodo anterior hacia cada mutacion.
-    nodos.forEach(function (item, idx) {
-        const linea = document.createElementNS(SVG_NS, "line");
-        const origenX = idx === 0 || idx % 4 === 0 ? raizX : nodos[idx - 1].x;
-        const origenY = idx === 0 || idx % 4 === 0 ? raizY : nodos[idx - 1].y;
-        linea.setAttribute("x1", String(origenX));
-        linea.setAttribute("y1", String(origenY));
-        linea.setAttribute("x2", String(item.x));
-        linea.setAttribute("y2", String(item.y));
-        grupoConexiones.appendChild(linea);
+    const maxNivel = columnas.size > 0 ? Math.max(...columnas.keys()) : 0;
+    const maxFilas = columnas.size > 0 ? Math.max(...Array.from(columnas.values(), (l) => l.length)) : 1;
+
+    const radioNodo = 50;
+    const radioRaiz = 64;
+    const pasoX = 195;
+    const pasoY = 136;
+    const anchoNecesario = Math.max(820, 260 + maxNivel * pasoX);
+    const altoNecesario = Math.max(540, maxFilas * pasoY + 120);
+    const raizX = 115;
+    const raizY = altoNecesario / 2;
+
+    grafoSvg.setAttribute("viewBox", `0 0 ${anchoNecesario} ${altoNecesario}`);
+
+    const nodosPorId = new Map();
+    const nodos = [];
+    for (let nivel = 1; nivel <= maxNivel; nivel += 1) {
+        const lista = columnas.get(nivel) || [];
+        const espaciadoY = (altoNecesario - 80) / (lista.length + 1);
+        lista.forEach(function (mut, filaIdx) {
+            const nodo = {
+                x: raizX + nivel * pasoX,
+                y: 40 + espaciadoY * (filaIdx + 1),
+                mut,
+            };
+            nodos.push(nodo);
+            nodosPorId.set(mut.id_mutacion, nodo);
+        });
+    }
+
+    // Dibuja aristas curvas reales desde el nodo raiz o desde cada prerrequisito adquirido.
+    nodos.forEach(function (item) {
+        const prereqs = Array.isArray(item.mut.prerrequisitos)
+            ? item.mut.prerrequisitos.filter((p) => nodosPorId.has(p))
+            : [];
+        const padres = prereqs.length > 0 ? prereqs.map((p) => nodosPorId.get(p)) : [{ x: raizX, y: raizY }];
+
+        padres.forEach(function (padre) {
+            const curva = document.createElementNS(SVG_NS, "path");
+            const midX = (padre.x + item.x) / 2;
+            curva.setAttribute(
+                "d",
+                `M ${padre.x} ${padre.y} C ${midX} ${padre.y}, ${midX} ${item.y}, ${item.x} ${item.y}`
+            );
+            grupoConexiones.appendChild(curva);
+        });
     });
 
     // Nodo principal de la enfermedad.
@@ -118,18 +208,19 @@ function renderizarGrafoEvolucion(datos) {
     const circuloRaiz = document.createElementNS(SVG_NS, "circle");
     circuloRaiz.setAttribute("cx", String(raizX));
     circuloRaiz.setAttribute("cy", String(raizY));
-    circuloRaiz.setAttribute("r", "66");
+    circuloRaiz.setAttribute("r", String(radioRaiz));
 
     const textoRaiz = document.createElementNS(SVG_NS, "text");
     textoRaiz.setAttribute("x", String(raizX));
     textoRaiz.setAttribute("y", String(raizY));
     textoRaiz.setAttribute("id", "grafo-nombre");
+    textoRaiz.style.fontSize = "15px";
     textoRaiz.textContent = acortarTexto(datos.nombre_enfermedad || "AGENTE", 12);
 
     grupoRaiz.append(circuloRaiz, textoRaiz);
     grafoSvg.appendChild(grupoRaiz);
 
-    // Nodos de cada mutacion adquirida.
+    // Nodos de cada mutacion adquirida con texto dividido en lineas dentro del circulo.
     nodos.forEach(function (item) {
         const grupo = document.createElementNS(SVG_NS, "g");
         grupo.setAttribute("class", "grafo-nodo");
@@ -137,22 +228,30 @@ function renderizarGrafoEvolucion(datos) {
         const circulo = document.createElementNS(SVG_NS, "circle");
         circulo.setAttribute("cx", String(item.x));
         circulo.setAttribute("cy", String(item.y));
-        circulo.setAttribute("r", "48");
+        circulo.setAttribute("r", String(radioNodo));
         const color = coloresCategoria[item.mut.categoria];
         if (color) {
             circulo.style.fill = color;
         }
 
+        const lineasNombre = dividirEtiqueta(item.mut.nombre || item.mut.id_mutacion, 12);
         const etiqueta = document.createElementNS(SVG_NS, "text");
         etiqueta.setAttribute("x", String(item.x));
-        etiqueta.setAttribute("y", String(item.y - 6));
-        etiqueta.style.fontSize = "13px";
-        etiqueta.textContent = acortarTexto(item.mut.nombre || item.mut.id_mutacion, 13);
+        etiqueta.setAttribute("y", String(lineasNombre.length > 1 ? item.y - 14 : item.y - 6));
+        etiqueta.style.fontSize = "11px";
+
+        lineasNombre.forEach(function (textoLinea, i) {
+            const tspan = document.createElementNS(SVG_NS, "tspan");
+            tspan.setAttribute("x", String(item.x));
+            tspan.setAttribute("dy", i === 0 ? "0" : "13");
+            tspan.textContent = textoLinea;
+            etiqueta.appendChild(tspan);
+        });
 
         const subtitulo = document.createElementNS(SVG_NS, "text");
         subtitulo.setAttribute("x", String(item.x));
-        subtitulo.setAttribute("y", String(item.y + 14));
-        subtitulo.style.fontSize = "12px";
+        subtitulo.setAttribute("y", String(item.y + 22));
+        subtitulo.style.fontSize = "11px";
         subtitulo.textContent = `Día ${item.mut.dia}`;
 
         grupo.append(circulo, etiqueta, subtitulo);

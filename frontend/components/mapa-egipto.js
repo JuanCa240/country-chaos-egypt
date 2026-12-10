@@ -87,7 +87,7 @@ export function actualizarMarcadoresMapa(contenedor, ciudades) {
     });
 }
 
-/* Dibuja las rutas dinamicas del grafo sobre el mapa usando una capa SVG. */
+/* Dibuja las rutas dinamicas del grafo separando rutas paralelas con curvas Bezier. */
 export function dibujarRutasMapa(contenedor, ciudades, rutas) {
     let svg = contenedor.querySelector("svg.mapa-rutas");
     if (!svg) {
@@ -102,20 +102,50 @@ export function dibujarRutasMapa(contenedor, ciudades, rutas) {
     svg.replaceChildren();
     const coords = new Map(ciudades.map((c) => [c.id, c]));
 
+    // Agrupa rutas entre el mismo par de ciudades para separarlas visualmente.
+    const gruposPorPar = new Map();
     rutas.forEach(function (ruta) {
-        const origen = coords.get(ruta.origen);
-        const destino = coords.get(ruta.destino);
-        if (!origen || !destino) {
-            return;
+        const clave =
+            ruta.origen < ruta.destino
+                ? `${ruta.origen}|${ruta.destino}`
+                : `${ruta.destino}|${ruta.origen}`;
+        if (!gruposPorPar.has(clave)) {
+            gruposPorPar.set(clave, []);
         }
+        gruposPorPar.get(clave).push(ruta);
+    });
 
-        const linea = document.createElementNS(SVG_NS, "line");
-        linea.setAttribute("x1", String(origen.x));
-        linea.setAttribute("y1", String(origen.y));
-        linea.setAttribute("x2", String(destino.x));
-        linea.setAttribute("y2", String(destino.y));
-        linea.classList.add("ruta-linea", `ruta-${String(ruta.tipo || "").toLowerCase()}`);
-        linea.dataset.estado = ruta.estado || "ABIERTA";
-        svg.appendChild(linea);
+    gruposPorPar.forEach(function (lista) {
+        const total = lista.length;
+        lista.forEach(function (ruta, indice) {
+            const origen = coords.get(ruta.origen);
+            const destino = coords.get(ruta.destino);
+            if (!origen || !destino) {
+                return;
+            }
+
+            const trazo = document.createElementNS(SVG_NS, "path");
+            if (total === 1) {
+                trazo.setAttribute("d", `M ${origen.x} ${origen.y} L ${destino.x} ${destino.y}`);
+            } else {
+                // Desplaza el punto de control perpendicularmente para evitar superposicion.
+                const dx = destino.x - origen.x;
+                const dy = destino.y - origen.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const nx = -dy / dist;
+                const ny = dx / dist;
+                const desplazamiento = (indice - (total - 1) / 2) * 2.6;
+                const cx = (origen.x + destino.x) / 2 + nx * desplazamiento;
+                const cy = (origen.y + destino.y) / 2 + ny * desplazamiento;
+                trazo.setAttribute(
+                    "d",
+                    `M ${origen.x} ${origen.y} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${destino.x} ${destino.y}`
+                );
+            }
+
+            trazo.classList.add("ruta-linea", `ruta-${String(ruta.tipo || "").toLowerCase()}`);
+            trazo.dataset.estado = ruta.estado || "ABIERTA";
+            svg.appendChild(trazo);
+        });
     });
 }

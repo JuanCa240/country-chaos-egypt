@@ -8,8 +8,13 @@ import {
 } from "../components/mapa-egipto.js";
 import { apiRequest } from "./api.js";
 
-/* Intervalo en milisegundos del avance automatico diario. */
-const INTERVALO_TURNO_MS = 2500;
+/* Intervalo base en milisegundos del avance automatico diario (1x). */
+const INTERVALO_BASE_MS = 2500;
+const INTERVALOS_VELOCIDAD = {
+    1: INTERVALO_BASE_MS,
+    3: 850,
+    5: 450,
+};
 
 /* Informacion visual de los cuatro agentes. */
 const agentes = {
@@ -57,6 +62,8 @@ const botonPausa = document.getElementById("btn-pausa");
 const modalPausa = document.getElementById("modal-pausa");
 const botonContinuarPartida = document.getElementById("btn-continuar-partida");
 const botonVolverMenu = document.getElementById("btn-volver-menu");
+const botonesVelocidad = document.querySelectorAll("#controles-velocidad-ocultos [data-velocidad]");
+const botonesSaltoDias = document.querySelectorAll("#controles-velocidad-ocultos [data-salto]");
 
 /* Estado local sincronizado con el backend. */
 let idPartidaActual = null;
@@ -66,6 +73,9 @@ let filtroActual = "TODAS";
 let mapaInicializado = false;
 let partidaPausada = false;
 let solicitudEnCurso = false;
+let compraPendienteId = null;
+let huellaMutacionesRender = "";
+let velocidadActual = 1;
 let temporizador = null;
 
 /* Formatea numeros enteros con separador de miles. */
@@ -140,9 +150,13 @@ function actualizarPanelCiudad(ciudad) {
     }
 }
 
-/* Compra una mutacion disponible enviando POST al backend. */
+/* Compra una mutacion disponible enviando POST al backend; si hay un turno en curso la encola. */
 async function comprarMutacion(idMutacion) {
-    if (!idPartidaActual || solicitudEnCurso) {
+    if (!idPartidaActual) {
+        return;
+    }
+    if (solicitudEnCurso) {
+        compraPendienteId = idMutacion;
         return;
     }
     solicitudEnCurso = true;
@@ -157,25 +171,48 @@ async function comprarMutacion(idMutacion) {
         estadoActual.mutaciones = data.mutaciones;
 
         indicadorPuntos.textContent = formatearNumero(data.puntos_restantes);
-        renderizarMutaciones();
+        renderizarMutaciones(true);
     } catch (error) {
         console.error("Error al comprar mutacion:", error);
         alert(error.message);
     } finally {
         solicitudEnCurso = false;
+        if (compraPendienteId) {
+            const siguienteId = compraPendienteId;
+            compraPendienteId = null;
+            comprarMutacion(siguienteId);
+        }
     }
 }
 
-/* Renderiza las tarjetas de mutaciones segun filtro y saldo disponible. */
-function renderizarMutaciones() {
-    listaMutaciones.replaceChildren();
+/* Renderiza las tarjetas de mutaciones solo cuando cambia el estado o el saldo habilitado. */
+function renderizarMutaciones(forzar = false) {
     if (!estadoActual || !Array.isArray(estadoActual.mutaciones)) {
+        listaMutaciones.replaceChildren();
+        huellaMutacionesRender = "";
         return;
     }
 
     const puntosDisponibles = Number(estadoActual.indicadores.puntos || 0);
     const elementosFiltrados = estadoActual.mutaciones.filter(
         (elemento) => filtroActual === "TODAS" || elemento.categoria === filtroActual
+    );
+
+    const huellaNueva =
+        `${filtroActual}|` +
+        elementosFiltrados
+            .map((m) => `${m.id}:${m.estado}:${puntosDisponibles >= Number(m.costo) ? 1 : 0}`)
+            .join(",");
+
+    if (!forzar && huellaNueva === huellaMutacionesRender) {
+        return;
+    }
+    huellaMutacionesRender = huellaNueva;
+    listaMutaciones.replaceChildren();
+
+    const nombresPorId = new Map(estadoActual.mutaciones.map((m) => [m.id, m.nombre]));
+    const adquiridasIds = new Set(
+        estadoActual.mutaciones.filter((m) => m.estado === "ADQUIRIDA").map((m) => m.id)
     );
 
     elementosFiltrados.forEach(function (elemento) {
@@ -193,6 +230,7 @@ function renderizarMutaciones() {
                     <span class="mutacion-categoria"></span>
                     <h3></h3>
                     <p></p>
+                    <small class="mutacion-meta" hidden></small>
                 </div>
             </div>
             <div class="mutacion-inferior">
@@ -205,6 +243,7 @@ function renderizarMutaciones() {
         const categoria = tarjeta.querySelector(".mutacion-categoria");
         const nombre = tarjeta.querySelector("h3");
         const descripcion = tarjeta.querySelector("p");
+        const meta = tarjeta.querySelector(".mutacion-meta");
         const estado = tarjeta.querySelector(".mutacion-estado");
         const boton = tarjeta.querySelector(".mutacion-boton");
 
@@ -212,6 +251,9 @@ function renderizarMutaciones() {
         categoria.textContent = elemento.categoria;
         nombre.textContent = elemento.nombre;
         descripcion.textContent = elemento.descripcion;
+
+        const prereqs = Array.isArray(elemento.prerrequisitos) ? elemento.prerrequisitos : [];
+        const excluye = Array.isArray(elemento.excluye) ? elemento.excluye : [];
 
         if (elemento.estado === "ADQUIRIDA") {
             estado.textContent = "Adquirida";
@@ -222,13 +264,33 @@ function renderizarMutaciones() {
             estado.textContent = puedeComprar ? "Disponible" : "Faltan puntos";
             boton.textContent = `${elemento.costo} pts`;
             boton.disabled = !puedeComprar;
+            if (excluye.length > 0) {
+                const nombresExc = excluye.map((id) => nombresPorId.get(id) || id).join(", ");
+                meta.textContent = `Excluye: ${nombresExc}`;
+                meta.classList.add("meta-exclusion");
+                meta.hidden = false;
+            }
             if (puedeComprar) {
                 boton.addEventListener("click", function () {
                     comprarMutacion(elemento.id);
                 });
             }
         } else {
-            estado.textContent = "Bloqueada";
+            const excluyenteActiva = excluye.find((id) => adquiridasIds.has(id));
+            if (excluyenteActiva) {
+                meta.textContent = `Excluida por: ${nombresPorId.get(excluyenteActiva) || excluyenteActiva}`;
+                meta.classList.add("meta-exclusion");
+                meta.hidden = false;
+            } else if (prereqs.length > 0) {
+                const faltantes = prereqs
+                    .filter((id) => !adquiridasIds.has(id))
+                    .map((id) => nombresPorId.get(id) || id);
+                if (faltantes.length > 0) {
+                    meta.textContent = `Requiere: ${faltantes.join(", ")}`;
+                    meta.hidden = false;
+                }
+            }
+            estado.textContent = excluyenteActiva ? "Excluida" : "Bloqueada";
             boton.textContent = "Bloqueada";
             boton.disabled = true;
         }
@@ -319,8 +381,8 @@ function aplicarEstadoJuego(estado) {
     }
 }
 
-/* Solicita al backend avanzar un dia de simulacion. */
-async function avanzarUnDia() {
+/* Solicita al backend avanzar uno o varios dias de simulacion. */
+async function avanzarDias(cantidad = 1) {
     if (!idPartidaActual || solicitudEnCurso || partidaPausada) {
         return;
     }
@@ -343,7 +405,7 @@ async function avanzarUnDia() {
             `/api/partidas/${idPartidaActual}/avanzar-dia`,
             {
                 method: "POST",
-                body: JSON.stringify({ dias: 1 }),
+                body: JSON.stringify({ dias: cantidad }),
             }
         );
         aplicarEstadoJuego(nuevoEstado);
@@ -354,19 +416,23 @@ async function avanzarUnDia() {
         if (botonAvanzarDia) {
             botonAvanzarDia.disabled = false;
         }
+        if (compraPendienteId) {
+            const siguienteId = compraPendienteId;
+            compraPendienteId = null;
+            comprarMutacion(siguienteId);
+        }
     }
 }
 
-/* Inicia el ciclo automatico de simulacion sin recargar la pagina. */
+/* Inicia o reinicia el ciclo automatico segun la velocidad activa. */
 function iniciarSimulacion() {
-    if (temporizador !== null) {
-        return;
-    }
+    detenerSimulacion();
+    const intervalo = INTERVALOS_VELOCIDAD[velocidadActual] || INTERVALO_BASE_MS;
     temporizador = window.setInterval(function () {
         if (!partidaPausada && !solicitudEnCurso) {
-            avanzarUnDia();
+            avanzarDias(1);
         }
-    }, INTERVALO_TURNO_MS);
+    }, intervalo);
 }
 
 /* Detiene el temporizador de turnos automaticos. */
@@ -375,6 +441,25 @@ function detenerSimulacion() {
         window.clearInterval(temporizador);
         temporizador = null;
     }
+}
+
+/* Inicializa los controles ocultos de velocidad y salto rapido de dias. */
+function inicializarControlesVelocidad() {
+    botonesVelocidad.forEach(function (boton) {
+        boton.addEventListener("click", function () {
+            const nuevaVel = Number(boton.dataset.velocidad) || 1;
+            velocidadActual = nuevaVel;
+            botonesVelocidad.forEach((b) => b.classList.toggle("btn-vel-activa", b === boton));
+            iniciarSimulacion();
+        });
+    });
+
+    botonesSaltoDias.forEach(function (boton) {
+        boton.addEventListener("click", function () {
+            const salto = Number(boton.dataset.salto) || 5;
+            avanzarDias(salto);
+        });
+    });
 }
 
 /* Inicializa los botones de filtro del panel de mutaciones. */
@@ -422,7 +507,7 @@ function inicializarPausa() {
 
     if (botonAvanzarDia) {
         botonAvanzarDia.addEventListener("click", function () {
-            avanzarUnDia();
+            avanzarDias(1);
         });
     }
 }
@@ -431,6 +516,7 @@ function inicializarPausa() {
 async function inicializarJuego() {
     inicializarFiltros();
     inicializarPausa();
+    inicializarControlesVelocidad();
 
     idPartidaActual = resolverIdPartida();
     if (!idPartidaActual) {

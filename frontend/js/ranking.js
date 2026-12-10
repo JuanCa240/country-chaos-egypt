@@ -27,7 +27,7 @@ const agentes = {
     },
 
     PARASITO: {
-        nombre: "Parasito",
+        nombre: "Parásito",
         imagen: "parasito.png"
     }
 };

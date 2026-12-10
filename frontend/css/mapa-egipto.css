@@ -132,9 +132,10 @@
 }
 
 .ruta-linea {
+    fill: none;
     stroke-width: 0.45;
     stroke-linecap: round;
-    opacity: 0.72;
+    opacity: 0.78;
     transition: opacity 0.25s ease, stroke 0.25s ease;
 }
 

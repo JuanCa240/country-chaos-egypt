@@ -223,6 +223,7 @@ class LocalGraphProvider:
                     "categoria": meta.get("categoria", ""),
                     "dia": item["dia"],
                     "orden": orden,
+                    "prerrequisitos": list(meta.get("prerrequisitos", [])),
                 }
             )
         return {

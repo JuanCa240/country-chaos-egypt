@@ -589,14 +589,14 @@ class TestBackendAPI(unittest.TestCase):
             _, h_m2, _ = self._request("GET", f"/api/partidas/{pid}/mutaciones")
             self.assertEqual(h_m2.get("x-cache-hit"), "true")
 
-        # Avanza 20 dias solo la partida A (genera noticias nuevas y puntos).
-        status_adv, _, estado_a_20 = self._request(
+        # Avanza 30 dias solo la partida A (genera deteccion, noticias nuevas y puntos).
+        status_adv, _, estado_a_30 = self._request(
             "POST",
             f"/api/partidas/{id_a}/avanzar-dia",
-            {"dias": 20},
+            {"dias": 30},
         )
         self.assertEqual(status_adv, 200)
-        self.assertGreater(estado_a_20["partida"]["dia_actual"], 0)
+        self.assertGreater(estado_a_30["partida"]["dia_actual"], 0)
 
         # Noticias de A reflejan el estado nuevo (no datos obsoletos); B mantiene cache HIT y dia 0.
         _, _, noticias_a_post = self._request("GET", f"/api/partidas/{id_a}/noticias")
@@ -606,7 +606,7 @@ class TestBackendAPI(unittest.TestCase):
         self.assertEqual(len(noticias_b_post), len(noticias_b_pre))
 
         # Compra una mutacion en A y comprueba invalidacion selectiva de mutaciones solo en A.
-        estado_actual_a = estado_a_20
+        estado_actual_a = estado_a_30
         for _ in range(5):
             if (
                 estado_actual_a["partida"]["estado_partida"] != "EN_CURSO"

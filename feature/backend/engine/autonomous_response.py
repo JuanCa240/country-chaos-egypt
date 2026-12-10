@@ -21,7 +21,7 @@ NOMBRE_TIPO_RUTA: dict[str, str] = {
     "AEREO": "vuelos internos",
     "CARRETERA": "corredores terrestres",
     "FLUVIAL": "rutas fluviales del Nilo",
-    "MARITIMO": "conexiones maritimas",
+    "MARITIMO": "conexiones marítimas",
 }
 
 
@@ -72,37 +72,38 @@ def evaluar_respuesta_pais(
     # Visibilidad epidemiologica ponderada por infectados, fallecidos y sigilo del agente.
     tasa_infectados = infectados_total / poblacion_total
     tasa_muertos = muertos_total / poblacion_total
-    visibilidad = (tasa_infectados * 1.4 + tasa_muertos * 6.5 + ciudades_infectadas * 0.008) * (
-        1.15 - min(0.75, max(0.0, sigilo_efectivo))
-    )
+    factor_deteccion = max(0.30, 1.15 - min(0.80, max(0.0, sigilo_efectivo)))
+    visibilidad = (tasa_infectados * 1.5 + tasa_muertos * 7.0 + ciudades_infectadas * 0.008) * factor_deteccion
+    muertos_visibles = muertos_total * factor_deteccion
+    ciudades_visibles = ciudades_infectadas * factor_deteccion
 
     # Determinacion progresiva del nivel de alerta del pais.
     nivel_nuevo = nivel_alerta_actual
     indice_actual = ORDEN_ALERTA.index(nivel_alerta_actual)
 
-    if indice_actual == 0 and (visibilidad >= 0.015 or muertos_total >= 400 or ciudades_infectadas >= 3):
+    if indice_actual == 0 and (visibilidad >= 0.016 or muertos_visibles >= 450 or ciudades_visibles >= 3.0):
         nivel_nuevo = "VIGILANCIA"
         noticias.append(
             {
-                "titulo": "Alerta epidemiologica inicial",
+                "titulo": "Alerta epidemiológica inicial",
                 "descripcion": (
-                    "El Ministerio de Salud de Egipto detecta un patron inusual de contagios "
+                    "El Ministerio de Salud de Egipto detecta un patrón inusual de contagios "
                     "y activa el monitoreo sanitario nacional."
                 ),
             }
         )
-    elif indice_actual <= 1 and (visibilidad >= 0.065 or muertos_total >= 8_000 or ciudades_infectadas >= 6):
+    elif indice_actual <= 1 and (visibilidad >= 0.068 or muertos_visibles >= 7_000 or ciudades_visibles >= 6.0):
         nivel_nuevo = "ALERTA"
         noticias.append(
             {
                 "titulo": "Estado de alerta sanitaria nacional",
                 "descripcion": (
-                    "Las autoridades confirman propagacion activa en varias gobernaciones y "
+                    "Las autoridades confirman propagación activa en varias gobernaciones y "
                     "ordenan controles progresivos en el transporte."
                 ),
             }
         )
-    elif indice_actual <= 2 and (visibilidad >= 0.16 or muertos_total >= 75_000 or ciudades_infectadas >= 10):
+    elif indice_actual <= 2 and (visibilidad >= 0.17 or muertos_visibles >= 65_000 or ciudades_visibles >= 9.0):
         nivel_nuevo = "EMERGENCIA"
         noticias.append(
             {
@@ -185,9 +186,9 @@ def evaluar_respuesta_pais(
             rutas_modificadas.append(dict(ruta))
             noticias.append(
                 {
-                    "titulo": "Reapertura parcial por presion economica",
+                    "titulo": "Reapertura parcial por presión económica",
                     "descripcion": (
-                        "Para evitar desabastecimiento y tension social, el pais reactiva parcialmente "
+                        "Para evitar desabastecimiento y tensión social, el país reactiva parcialmente "
                         f"el corredor {ruta['id_ruta']} bajo controles sanitarios."
                     ),
                 }
@@ -196,8 +197,8 @@ def evaluar_respuesta_pais(
     # Avance de la investigacion de la cura segun alerta, hospitales vivos y mutaciones.
     progreso_nuevo = progreso_cura_actual
     if indice_nuevo >= 1 and sanos_total + infectados_total > 0:
-        base_cura = {1: 0.7, 2: 1.6, 3: 2.7}[indice_nuevo]
-        factor_supervivencia = max(0.15, (sanos_total + infectados_total * 0.4) / poblacion_total)
+        base_cura = {1: 0.9, 2: 2.0, 3: 3.2}[indice_nuevo]
+        factor_supervivencia = max(0.28, (sanos_total + infectados_total * 0.4) / poblacion_total)
         factor_hospitales = max(0.45, capacidad_hospitalaria_media / 65.0)
         factor_freno = max(0.25, 1.0 - freno_cura_mutaciones)
         variacion_azar = rng.uniform(0.75, 1.30)
@@ -214,10 +215,10 @@ def evaluar_respuesta_pais(
             if progreso_cura_actual < hito <= progreso_nuevo:
                 noticias.append(
                     {
-                        "titulo": f"Investigacion de la cura alcanza {hito}%",
+                        "titulo": f"Investigación de la cura alcanza {hito}%",
                         "descripcion": (
-                            f"Los centros medicos en El Cairo y Alejandria reportan un avance "
-                            f"del {progreso_nuevo}% en el desarrollo de la cura en el dia {dia}."
+                            f"Los centros médicos en El Cairo y Alejandría reportan un avance "
+                            f"del {progreso_nuevo}% en el desarrollo de la cura en el día {dia}."
                         ),
                     }
                 )

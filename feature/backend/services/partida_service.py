@@ -16,6 +16,9 @@ from feature.backend.services.exceptions import (
     ServiceUnavailableError,
     ValidationDomainError,
 )
+from feature.persistence.postgres.repositories.enfermedades_repository import (
+    eliminar_enfermedad,
+)
 from feature.persistence.postgres.repositories.historial_diario_ciudad_repository import (
     listar_historial_ciudades_por_dia,
 )
@@ -25,6 +28,8 @@ from feature.persistence.postgres.repositories.historial_diario_global_repositor
 from feature.persistence.postgres.repositories.partidas_repository import (
     ESTADOS_FINALES,
     listar_partidas,
+    obtener_partida_por_id,
+    registrar_avance_dia,
 )
 from feature.persistence.postgres.repositories.ranking_repository import (
     obtener_ranking_partida_por_id,
@@ -258,9 +263,19 @@ def crear_nueva_partida(
     except psycopg.Error as exc:
         raise ServiceUnavailableError(f"Error al crear la partida en PostgreSQL: {exc}") from exc
 
+    id_enfermedad = int(creacion["enfermedad"]["id_enfermedad"])
     try:
         graph.inicializar_estado_partida(id_partida, agente["tipo_agente"])
-    except (Neo4jError, OSError) as exc:
+    except (Neo4jError, OSError, ValueError) as exc:
+        # Compensacion: si Neo4j falla, revierte los registros creados en PostgreSQL.
+        try:
+            game_cache.eliminar_partida_con_invalidacion(
+                id_partida=id_partida,
+                eliminar_dependencias=True,
+            )
+            eliminar_enfermedad(id_enfermedad)
+        except Exception:
+            pass
         raise ServiceUnavailableError(f"Error al inicializar la partida en Neo4j: {exc}") from exc
 
     _invalidar_cache_grafo_partida(id_partida)
@@ -396,15 +411,17 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
             ciudad_paciente_cero=str(detalle["ciudad_paciente_cero"]),
         )
 
-        # Obtiene los atributos de las mutaciones ya adquiridas en Neo4j.
+        # Obtiene los atributos de las mutaciones ya adquiridas y rutas iniciales de la partida.
         adquiridas_ids = {item["id_mutacion"] for item in graph.obtener_mutaciones_adquiridas(id_partida)}
         mutaciones_activas = [
             mut for mut in graph.listar_mutaciones(tipo_agente) if mut["id"] in adquiridas_ids
         ]
+        rutas_actuales = graph.listar_rutas(id_partida=id_partida)
+        rutas_por_id = {r["id_ruta"]: r for r in rutas_actuales}
+        dias_registrados: list[int] = []
 
         for _ in range(dias):
             dia_siguiente = dia_actual + 1
-            rutas_actuales = graph.listar_rutas(id_partida=id_partida)
 
             resultado_dia = simular_dia(
                 dia_siguiente=dia_siguiente,
@@ -418,7 +435,7 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
                 progreso_cura_actual=progreso_cura,
             )
 
-            game_cache.registrar_avance_dia_con_invalidacion(
+            registrar_avance_dia(
                 id_partida=id_partida,
                 dia=dia_siguiente,
                 puntos_saldo=resultado_dia["puntos_saldo"],
@@ -428,8 +445,9 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
                 noticias=resultado_dia["noticias"],
                 estado_partida=resultado_dia["estado_partida"],
             )
+            dias_registrados.append(dia_siguiente)
 
-            # Sincroniza cambios de flujo y cadena de contagio en Neo4j.
+            # Sincroniza cambios de flujo y cadena de contagio en Neo4j y en la copia local.
             for ruta_mod in resultado_dia["rutas_modificadas"]:
                 graph.actualizar_ruta_partida(
                     id_partida=id_partida,
@@ -437,6 +455,9 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
                     flujo=ruta_mod["flujo"],
                     estado=ruta_mod["estado"],
                 )
+                if ruta_mod["id_ruta"] in rutas_por_id:
+                    rutas_por_id[ruta_mod["id_ruta"]]["flujo"] = ruta_mod["flujo"]
+                    rutas_por_id[ruta_mod["id_ruta"]]["estado"] = ruta_mod["estado"]
                 rutas_cambiaron = True
 
             for contagio in resultado_dia["contagios_nuevos"]:
@@ -470,6 +491,13 @@ def avanzar_turnos_partida(id_partida: int, dias: int = 1) -> dict[str, Any]:
     except (psycopg.Error, Neo4jError, OSError) as exc:
         raise ServiceUnavailableError(f"Error al persistir el avance del turno: {exc}") from exc
 
+    # Invalida las claves Redis afectadas una sola vez al finalizar el bloque de dias.
+    if dias_registrados:
+        game_cache.invalidar_partida_estado(id_partida)
+        for dia_reg in dias_registrados:
+            game_cache.invalidar_resumen_dia(id_partida, dia_reg)
+        game_cache.invalidar_noticias_partida(id_partida)
+        game_cache.invalidar_ranking()
     if rutas_cambiaron:
         get_cache_service().delete(_build_rutas_partida_key(id_partida))
 
@@ -558,7 +586,25 @@ def comprar_mutacion_partida(id_partida: int, id_mutacion: str) -> dict[str, Any
         )
         get_cache_service().delete(_build_mutaciones_partida_key(id_partida))
         arbol_actualizado = _evaluar_arbol_mutaciones(id_partida, tipo_agente)
+    except ValueError as exc:
+        # Compensacion: devuelve los puntos si la regla del grafo rechazo la compra.
+        try:
+            game_cache.actualizar_puntos_partida_con_invalidacion(
+                id_partida=id_partida,
+                puntos=puntos_actuales,
+            )
+        except Exception:
+            pass
+        raise ConflictError(str(exc)) from exc
     except (Neo4jError, OSError) as exc:
+        # Compensacion: devuelve los puntos si Neo4j fallo al guardar la mutacion.
+        try:
+            game_cache.actualizar_puntos_partida_con_invalidacion(
+                id_partida=id_partida,
+                puntos=puntos_actuales,
+            )
+        except Exception:
+            pass
         raise ServiceUnavailableError(f"Error al registrar mutacion en Neo4j: {exc}") from exc
 
     mutacion_actualizada = next(m for m in arbol_actualizado if m["id"] == id_mutacion)
@@ -751,10 +797,14 @@ def eliminar_partida_registrada(id_partida: int) -> None:
     game_cache = get_game_cache_service()
     graph = get_graph_port()
     try:
+        partida_prev = obtener_partida_por_id(id_partida)
+        id_enfermedad = int(partida_prev["id_enfermedad"]) if partida_prev is not None else None
         eliminada = game_cache.eliminar_partida_con_invalidacion(
             id_partida=id_partida,
             eliminar_dependencias=True,
         )
+        if eliminada and id_enfermedad is not None:
+            eliminar_enfermedad(id_enfermedad)
     except psycopg.Error as exc:
         raise ServiceUnavailableError(f"Error al eliminar la partida: {exc}") from exc
 

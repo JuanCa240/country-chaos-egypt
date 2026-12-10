@@ -15,15 +15,15 @@ Proyecto académico de Bases de Datos II.
 
 | Tecnología | Versión de referencia |
 |---|---|
-| Python | 3.14.9 |
-| FastAPI | 0.115.12 |
-| Uvicorn | 0.34.2 |
-| Starlette | 0.46.2 |
-| Neo4j | 2026.10.2 |
-| PostgreSQL | 18.6 |
-| Redis | 8.10.3 |
+| Python | 3.12+ |
+| FastAPI | 0.115+ |
+| Uvicorn | 0.32+ |
+| Pydantic | 2.9+ |
+| Neo4j | 5.x (Docker) |
+| PostgreSQL | 16+ (local) |
+| Redis | 8.x (Docker) |
 | Docker Compose | V2 |
-| Frontend | HTML, CSS y JavaScript |
+| Frontend | HTML5, CSS3 y JavaScript modular |
 | Control de versiones | Git y GitHub |
 
 ## Distribución tecnológica
@@ -92,15 +92,14 @@ country-chaos-egypt/
 
 ## Requisitos previos
 
-- Python 3.14.x
+- Python 3.12 o superior
 - Git
 - Docker Desktop
 - Docker Compose V2
-- PostgreSQL Server
-- pgAdmin
-- RedisInsight
+- PostgreSQL Server (local)
+- pgAdmin (opcional)
+- RedisInsight (opcional)
 - Visual Studio Code
-- Postman o Bruno (opcional)
 
 No es necesario instalar FastAPI ni los drivers de las bases de datos manualmente.
 
@@ -122,15 +121,9 @@ python --version
 py -0p
 ```
 
-Se recomienda utilizar Python 3.14.x.
+Se recomienda utilizar Python 3.12 o superior.
 
 ### 3. Crear el entorno virtual
-
-```powershell
-py -3.14 -m venv .venv
-```
-
-Si Python 3.14 es el intérprete predeterminado, también se puede utilizar:
 
 ```powershell
 python -m venv .venv
@@ -197,47 +190,53 @@ Docker Compose administra Neo4j y Redis. No modificar `compose.yaml` sin consult
 
 PostgreSQL se ejecuta localmente, fuera de Docker.
 
-Desde pgAdmin:
+Desde pgAdmin o `psql`:
 
 1. Conectarse al servidor local.
 2. Crear una base de datos llamada `country_chaos` si aún no existe.
 3. Verificar que el usuario y contraseña coincidan con `.env`.
-4. Una vez incorporado el script `feature/persistence/postgres/scripts/init.sql`, abrirlo en Query Tool sobre `country_chaos` y ejecutarlo en una base inicial sin las tablas del proyecto.
-5. Actualizar el listado de tablas y verificar las seis entidades y sus restricciones.
-
-El script inicial contiene sentencias `CREATE TABLE`; no debe ejecutarse repetidamente sobre tablas existentes. Los cambios posteriores de estructura deben coordinarse con Tomás, sin eliminar datos por defecto.
+4. Ejecutar el script `feature/persistence/postgres/scripts/init.sql` sobre `country_chaos`. El script utiliza `CREATE TABLE IF NOT EXISTS` y `CREATE INDEX IF NOT EXISTS`.
+5. Verificar las seis tablas, sus restricciones y sus índices.
 
 #### Modelo relacional base
 
 | Tabla | Responsabilidad |
 |---|---|
 | `jugadores` | Identificación y nombres únicos de jugadores. |
-| `enfermedades` | Nombre, tipo de agente y ciudad inicial. |
-| `partidas` | Estado actual, fechas, día, puntos, `nivel_alerta` y `progreso_cura` global. |
+| `enfermedades` | Nombre, tipo de agente y ciudad inicial (`EGY_001`..`EGY_015`). |
+| `partidas` | Estado actual, fechas, día, saldo de puntos, `nivel_alerta` y `progreso_cura`. |
 | `historial_diario_ciudad` | Estadísticas y puntos ganados por partida, día y ciudad. |
 | `historial_diario_global` | Progreso de la cura y nivel de alerta por partida y día. |
 | `noticia_pais` | Título y descripción de eventos por partida y día. |
 
 El modelo contempla una enfermedad exclusiva por partida mediante una referencia obligatoria y única. Los historiales están vinculados a `partidas` mediante llaves foráneas.
 
-- Historial por ciudad: `UNIQUE (dia, id_partida, ciudad_nombre)`.
+- Historial por ciudad: `UNIQUE (id_partida, dia, ciudad_nombre)` usando identificadores compartidos con Neo4j (`EGY_001` a `EGY_015`).
 - Historial global: `UNIQUE (id_partida, dia)`.
+- Índices adicionales sobre `partidas(id_jugador)`, `partidas(estado_partida)` y `noticia_pais(id_partida, dia DESC)`.
 - Los totales nacionales se obtienen agregando los registros por ciudad del mismo día; no se duplican en el historial global.
-- `partidas` conserva el estado actual y `historial_diario_global` conserva los valores históricos. Ambos deben mantenerse consistentes.
-- Los identificadores de ciudades compartidos con Neo4j están pendientes de acuerdo; el borrador SQL actual utiliza nombres de ciudad.
+- `partidas` conserva el estado actual y `historial_diario_global` conserva los valores históricos.
 
-El modelo está definido en el borrador del equipo; su ejecución, pruebas e incorporación al repositorio están pendientes de confirmación.
+### 9. Cargar el catálogo base en Neo4j (seed idempotente)
 
-### 9. Verificar los servicios
+Con Docker Compose activo y el entorno virtual activado, cargar las 15 ciudades, 35 rutas, 4 agentes, 60 mutaciones, restricciones e índices de Neo4j:
+
+```powershell
+python -m feature.neo4j.seed
+```
+
+### 10. Verificar los servicios
 
 | Servicio | Dirección |
 |---|---|
+| Juego web (Frontend servido por FastAPI) | http://127.0.0.1:8000/web/ |
+| FastAPI | http://127.0.0.1:8000 |
+| Swagger UI | http://127.0.0.1:8000/docs |
+| Salud de las 3 bases de datos | http://127.0.0.1:8000/api/health |
 | Neo4j Browser | http://localhost:7474 |
 | Neo4j Bolt | bolt://localhost:7687 |
 | Redis | localhost:6379 |
 | PostgreSQL | localhost:5432 (o puerto configurado) |
-| FastAPI | http://localhost:8000 |
-| Swagger UI | http://localhost:8000/docs |
 
 Comprobar Redis:
 
@@ -251,16 +250,25 @@ Resultado esperado:
 PONG
 ```
 
-### 10. Ejecutar el backend
+### 11. Ejecutar el juego (backend + frontend)
 
-Disponible cuando se implemente `main.py` con la instancia `app` de FastAPI. Desde la raíz del proyecto:
+Desde la raíz del proyecto con el entorno virtual activado:
 
 ```powershell
 python -m uvicorn feature.backend.main:app --reload
 ```
 
-- Servidor: http://localhost:8000
-- Documentación de la API: http://localhost:8000/docs
+- Juego web: http://127.0.0.1:8000/web/
+- API REST: http://127.0.0.1:8000
+- Documentación de la API (Swagger): http://127.0.0.1:8000/docs
+
+### 12. Ejecutar pruebas automatizadas
+
+Con PostgreSQL, Neo4j y Redis activos, se pueden ejecutar las suites por módulo o todas juntas desde la raíz:
+
+```powershell
+python -m unittest feature.persistence.tests.test_postgres_repositories feature.persistence.tests.test_ranking_repository feature.neo4j.tests.test_neo4j_repositories feature.persistence.tests.test_redis_cache feature.backend.tests.test_backend_api -v
+```
 
 ## Responsabilidades de almacenamiento
 
@@ -371,11 +379,10 @@ Abrir un Pull Request hacia `main`. No eliminar las ramas de trabajo después de
 - [x] Conexión Python con PostgreSQL verificada.
 - [x] Estructura inicial de carpetas.
 - [x] Modelo relacional base de seis tablas definido.
-- [ ] Ejecución y pruebas del script SQL inicial.
-- [ ] Incorporación del script a feature/persistence.
-- [ ] Acuerdo de identificadores compartidos con Neo4j.
-- [ ] Validación del entorno en todos los computadores.
-- [ ] Desarrollo de los módulos.
-- [ ] Integración de funcionalidades.
-- [ ] Pruebas finales.
-- [ ] Documentación y sustentación.
+- [x] Ejecución y pruebas del script SQL inicial.
+- [x] Incorporación del script a `feature/persistence`.
+- [x] Acuerdo de identificadores compartidos con Neo4j (`EGY_001`..`EGY_015`).
+- [x] Desarrollo de los módulos (`backend`, `frontend`, `neo4j`, `persistence`).
+- [x] Integración completa de las tres bases de datos y la interfaz web.
+- [x] Pruebas automatizadas y end-to-end por módulo.
+- [x] Documento de diseño y diagramas en `docs/`.

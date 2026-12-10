@@ -1,11 +1,11 @@
 -- 1. Tabla de Jugadores
-CREATE TABLE jugadores (
+CREATE TABLE IF NOT EXISTS jugadores (
 	id_jugador SERIAL PRIMARY KEY,
 	nombre TEXT NOT NULL UNIQUE 
 );
 
 -- 2. Tabla de Enfermedades
-CREATE TABLE enfermedades (
+CREATE TABLE IF NOT EXISTS enfermedades (
     id_enfermedad SERIAL PRIMARY KEY,
     nombre TEXT NOT NULL,
     tipo_agente TEXT NOT NULL 
@@ -13,8 +13,8 @@ CREATE TABLE enfermedades (
     ciudad_paciente_cero TEXT NOT NULL
 );
 
--- 3. Tabla de Paritdas
-CREATE TABLE partidas(
+-- 3. Tabla de Partidas
+CREATE TABLE IF NOT EXISTS partidas(
 	id_partida SERIAL PRIMARY KEY, 
 	id_jugador INT NOT NULL, 
 	id_enfermedad INT NOT NULL UNIQUE,
@@ -46,7 +46,7 @@ CREATE TABLE partidas(
 );
 
 -- 4. Tabla de Historial diario por Ciudad (con evolución diaria)
-CREATE TABLE historial_diario_ciudad (
+CREATE TABLE IF NOT EXISTS historial_diario_ciudad (
     id_historial_diario_ciudad SERIAL PRIMARY KEY,
     id_partida INT NOT NULL REFERENCES partidas(id_partida),
     ciudad_nombre TEXT NOT NULL,
@@ -55,11 +55,11 @@ CREATE TABLE historial_diario_ciudad (
     infectados BIGINT NOT NULL CHECK (infectados >= 0),
     muertos BIGINT NOT NULL CHECK (muertos >= 0),
     puntos_ganados INT NOT NULL DEFAULT 0 CHECK (puntos_ganados >= 0), 
-    UNIQUE (dia, id_partida, ciudad_nombre)
+    UNIQUE (id_partida, dia, ciudad_nombre)
 );
 
--- 5.) Tabla de Historial diario global
-CREATE TABLE historial_diario_global(
+-- 5. Tabla de Historial diario global
+CREATE TABLE IF NOT EXISTS historial_diario_global(
 	id_partida_diario_global SERIAL PRIMARY KEY,
 	id_partida INT NOT NULL REFERENCES partidas(id_partida),	
 	dia INT NOT NULL CHECK (dia >= 0),
@@ -71,10 +71,15 @@ CREATE TABLE historial_diario_global(
 );
 
 -- 6. Tabla de noticias del pais Egipto
-CREATE TABLE noticia_pais(
+CREATE TABLE IF NOT EXISTS noticia_pais(
 	id_noticia SERIAL PRIMARY KEY,
 	id_partida INT NOT NULL REFERENCES partidas(id_partida),
 	dia INT NOT NULL CHECK(dia >= 0),
 	titulo TEXT NOT NULL,
 	descripcion TEXT NOT NULL
 );
+
+-- 7. Indices para consultas frecuentes y llaves foraneas
+CREATE INDEX IF NOT EXISTS idx_partidas_jugador ON partidas (id_jugador);
+CREATE INDEX IF NOT EXISTS idx_partidas_estado ON partidas (estado_partida);
+CREATE INDEX IF NOT EXISTS idx_noticia_pais_partida_dia ON noticia_pais (id_partida, dia DESC);

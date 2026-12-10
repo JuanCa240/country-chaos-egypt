@@ -178,12 +178,19 @@ def registrar_mutacion_adquirida(
         raise ValueError(f"dia debe ser >= 0, recibido: {dia!r}")
 
     query = """
-    MATCH (e:Enfermedad {id_partida: $id_partida})
-    MATCH (m:Mutacion {id: $id_mutacion})
+    MATCH (e:Enfermedad {id_partida: $id_partida})-[:ES_TIPO]->(a:Agente)-[:TIENE_MUTACION]->(m:Mutacion {id: $id_mutacion})
+    WHERE NOT (e)-[:ADQUIRIO]->(m)
+      AND NOT EXISTS {
+          MATCH (m)-[:REQUIERE]->(req:Mutacion)
+          WHERE NOT (e)-[:ADQUIRIO]->(req)
+      }
+      AND NOT EXISTS {
+          MATCH (e)-[:ADQUIRIO]->(adq:Mutacion)
+          WHERE (m)-[:EXCLUYE]->(adq) OR (adq)-[:EXCLUYE]->(m)
+      }
     OPTIONAL MATCH (e)-[prev:ADQUIRIO]->(:Mutacion)
     WITH e, m, coalesce(max(prev.orden), 0) + 1 AS siguiente_orden
-    MERGE (e)-[r:ADQUIRIO]->(m)
-    ON CREATE SET r.dia = $dia, r.orden = siguiente_orden
+    CREATE (e)-[r:ADQUIRIO {dia: $dia, orden: siguiente_orden}]->(m)
     RETURN m.id AS id_mutacion, r.dia AS dia
     """
     with managed_session(session) as active_session:
@@ -316,11 +323,13 @@ def obtener_evolucion_enfermedad(
     """
     query_mutaciones = """
     MATCH (e:Enfermedad {id_partida: $id_partida})-[r:ADQUIRIO]->(m:Mutacion)
+    OPTIONAL MATCH (m)-[:REQUIERE]->(req:Mutacion)
     RETURN m.id AS id_mutacion,
            m.nombre AS nombre,
            m.categoria AS categoria,
            r.dia AS dia,
-           r.orden AS orden
+           r.orden AS orden,
+           collect(DISTINCT req.id) AS prerrequisitos
     ORDER BY r.orden ASC, r.dia ASC, m.id ASC
     """
     with managed_session(session) as active_session:
@@ -335,6 +344,7 @@ def obtener_evolucion_enfermedad(
                 "categoria": str(row["categoria"]),
                 "dia": int(row["dia"]),
                 "orden": int(row["orden"]),
+                "prerrequisitos": sorted(str(p) for p in (row["prerrequisitos"] or []) if p),
             }
             for row in active_session.run(query_mutaciones, {"id_partida": pid})
         ]

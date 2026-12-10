@@ -274,9 +274,11 @@
     height: 100%;
 }
 
-.grafo-conexiones line {
+.grafo-conexiones line,
+.grafo-conexiones path {
+    fill: none;
     stroke: var(--contorno);
-    stroke-width: 6;
+    stroke-width: 5;
     stroke-linecap: round;
 }
 

@@ -27,25 +27,55 @@ def _bonos_mutaciones(mutaciones_adquiridas: list[dict[str, Any]]) -> dict[str, 
     return totales
 
 
+# Nombres legibles en espanol para redactar noticias de propagacion por tipo de ruta.
+_NOMBRE_RUTA_NOTICIA: dict[str, str] = {
+    "CARRETERA": "una carretera",
+    "FLUVIAL": "una ruta fluvial del Nilo",
+    "AEREO": "una ruta aérea",
+    "MARITIMO": "una ruta marítima",
+}
+
+
+def _redondeo_estocastico(valor: float, generador: random.Random) -> int:
+    """Convierte un valor esperado continuo a entero respetando su parte fraccionaria."""
+    if valor <= 0:
+        return 0
+    entero = int(valor)
+    return entero + (1 if generador.random() < (valor - entero) else 0)
+
+
 def _factor_entorno_ciudad(ciudad_meta: dict[str, Any], tipo_agente: str, resistencia: float) -> float:
-    """Ajusta el contagio local segun densidad, higiene, agua, humedad y clima."""
+    """Ajusta el contagio local segun densidad, higiene, agua, humedad, clima y altitud."""
     densidad = float(ciudad_meta.get("densidad", 50)) / 100.0
     higiene = float(ciudad_meta.get("higiene", 50)) / 100.0
     agua = float(ciudad_meta.get("agua", 50)) / 100.0
     humedad = float(ciudad_meta.get("humedad", 45)) / 100.0
+    altitud_m = float(ciudad_meta.get("altitud_m", 20))
+    clima = str(ciudad_meta.get("clima", "")).lower()
 
-    # Cada agente responde distinto a las condiciones sanitarias y climaticas.
+    factor_altitud = min(1.0, max(0.0, altitud_m / 90.0))
+    es_calido = any(tok in clima for tok in ("cálido", "calido", "árido", "arido", "desértico", "desertico"))
+    es_humedo = any(tok in clima for tok in ("húmedo", "humedo", "costero"))
+    es_desertico = any(tok in clima for tok in ("desértico", "desertico", "muy cálido", "muy calido"))
+
+    # Cada agente responde distinto a las condiciones sanitarias, climaticas y de altitud.
     if tipo_agente == "VIRUS":
-        factor = 0.70 + densidad * 0.85 - higiene * 0.25
+        ajuste_clima = 0.08 if ("templado" in clima or "costero" in clima) else (-0.08 if es_desertico else 0.0)
+        factor = 0.72 + densidad * 0.80 - higiene * 0.22 + ajuste_clima - factor_altitud * 0.05
     elif tipo_agente == "BACTERIA":
-        factor = 0.75 + (1.0 - higiene) * 0.55 + (1.0 - agua) * 0.50
+        ajuste_clima = 0.08 if es_calido else 0.0
+        factor = 0.74 + (1.0 - higiene) * 0.50 + (1.0 - agua) * 0.45 + ajuste_clima
     elif tipo_agente == "HONGO":
-        factor = 0.72 + (1.0 - humedad) * 0.35 + densidad * 0.30
+        # El hongo prospera con mayor humedad y calor; el desierto seco lo penaliza.
+        ajuste_clima = (0.10 if es_humedo else 0.0) - (0.14 if es_desertico else 0.0)
+        factor = 0.66 + humedad * 0.58 + densidad * 0.22 + ajuste_clima
     else:  # PARASITO
-        factor = 0.74 + (1.0 - agua) * 0.55 + humedad * 0.30
+        # El parasito depende de climas calidos, humedad/agua y baja altitud para sus vectores.
+        ajuste_clima = 0.08 if es_calido else 0.0
+        factor = 0.72 + (1.0 - agua) * 0.40 + humedad * 0.42 + ajuste_clima - factor_altitud * 0.24
 
     # La resistencia atenua penalizaciones ambientales.
-    return max(0.35, factor * (0.85 + min(0.8, resistencia * 0.45)))
+    return max(0.35, factor * (0.85 + min(0.85, resistencia * 0.48)))
 
 
 def simular_dia(
@@ -94,7 +124,7 @@ def simular_dia(
             # Crecimiento logistico diario acotado por la poblacion sana restante.
             esperados_contagio = infectados * infectividad * factor_entorno * (0.25 + 0.75 * proporcion_sanos) * ruido
             if sanos > 0 and esperados_contagio > 0:
-                nuevos_infectados = min(sanos, max(1, int(math.ceil(esperados_contagio))))
+                nuevos_infectados = min(sanos, _redondeo_estocastico(esperados_contagio, generador))
             else:
                 nuevos_infectados = 0
 
@@ -102,7 +132,7 @@ def simular_dia(
             hospitales = float(meta.get("hospitales", 50)) / 100.0
             factor_hospital = max(0.45, 1.25 - hospitales * 0.65)
             esperados_muertos = (infectados + nuevos_infectados * 0.25) * letalidad * factor_hospital * generador.uniform(0.80, 1.20)
-            nuevos_muertos = min(infectados + nuevos_infectados, int(esperados_muertos))
+            nuevos_muertos = min(infectados + nuevos_infectados, _redondeo_estocastico(esperados_muertos, generador))
 
             # Asegura cierre limpio cuando quedan pocos infectados y ya no hay sanos.
             if sanos - nuevos_infectados == 0 and (infectados + nuevos_infectados) <= 50 and letalidad >= 0.01:
@@ -112,9 +142,11 @@ def simular_dia(
             infectados = infectados + nuevos_infectados - nuevos_muertos
             muertos += nuevos_muertos
 
-            # Puntos ganados segun fallecimientos del dia (escala controlada por poblacion).
-            if nuevos_muertos > 0:
-                puntos_ciudad += max(1, int(math.log10(nuevos_muertos + 9) * 2.2))
+            # Puntos ganados segun fallecimientos del dia (escala controlada para mantener decisiones).
+            if nuevos_muertos >= 8:
+                puntos_ciudad += max(1, int(math.log10(nuevos_muertos + 9) * 0.90))
+            elif nuevos_muertos > 0 and generador.random() < (nuevos_muertos / 8.0):
+                puntos_ciudad += 1
 
         nuevos_estados[ciudad_id] = {
             "ciudad_nombre": ciudad_id,
@@ -145,7 +177,9 @@ def simular_dia(
 
             pob_origen = max(1, origen_prev["sanos"] + origen_prev["infectados"] + origen_prev["muertos"])
             ratio_origen = origen_prev["infectados"] / pob_origen
-            prob_salto = min(0.85, (0.04 + ratio_origen * 1.8) * flujo * afinidad * (0.8 + infectividad * 2.5))
+            carga_origen = min(1.0, math.log10(max(1, origen_prev["infectados"])) / 5.5)
+            base_salto = ratio_origen * 2.2 + (0.004 if origen_prev["infectados"] < 250 else 0.022 * carga_origen)
+            prob_salto = min(0.85, base_salto * flujo * afinidad * (0.8 + infectividad * 2.5))
 
             if generador.random() < prob_salto:
                 viajeros = max(1, int(math.ceil(origen_prev["infectados"] * 0.0025 * flujo * afinidad)))
@@ -161,12 +195,13 @@ def simular_dia(
                         {"origen": origen_id, "destino": destino_id, "dia": dia_siguiente}
                     )
                     nombre_destino = catalogo_por_id[destino_id]["nombre"]
+                    texto_ruta = _NOMBRE_RUTA_NOTICIA.get(str(ruta["tipo"]).upper(), "una ruta activa")
                     noticias.append(
                         {
                             "titulo": f"Primeros casos en {nombre_destino}",
                             "descripcion": (
-                                f"El patogeno alcanza {nombre_destino} mediante una ruta "
-                                f"{ruta['tipo'].lower()} en el dia {dia_siguiente}."
+                                f"El patógeno alcanza {nombre_destino} mediante {texto_ruta} "
+                                f"en el día {dia_siguiente}."
                             ),
                         }
                     )
@@ -222,8 +257,8 @@ def simular_dia(
             {
                 "titulo": "Colapso total de Egipto",
                 "descripcion": (
-                    f"La enfermedad de Simon ha acabado con la totalidad de la poblacion "
-                    f"en el dia {dia_siguiente}."
+                    f"La enfermedad de Simón ha acabado con la totalidad de la población "
+                    f"en el día {dia_siguiente}."
                 ),
             }
         )
@@ -234,8 +269,8 @@ def simular_dia(
             {
                 "titulo": "Cura completada en Egipto",
                 "descripcion": (
-                    f"Los laboratorios logran distribuir la cura definitiva en el dia {dia_siguiente}, "
-                    "deteniendo la propagacion del agente."
+                    f"Los laboratorios logran distribuir la cura definitiva en el día {dia_siguiente}, "
+                    "deteniendo la propagación del agente."
                 ),
             }
         )
@@ -243,9 +278,9 @@ def simular_dia(
         estado_partida_nuevo = "DERROTA"
         noticias.append(
             {
-                "titulo": "Extincion del brote",
+                "titulo": "Extinción del brote",
                 "descripcion": (
-                    f"Sin portadores activos en el dia {dia_siguiente}, el brote se extingue "
+                    f"Sin portadores activos en el día {dia_siguiente}, el brote se extingue "
                     "y Egipto logra sobrevivir."
                 ),
             }

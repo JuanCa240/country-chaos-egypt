@@ -17,3 +17,9 @@ FOR (m:Mutacion) ON (m.categoria);
 
 CREATE CONSTRAINT enfermedad_partida_unique IF NOT EXISTS
 FOR (e:Enfermedad) REQUIRE e.id_partida IS UNIQUE;
+
+CREATE INDEX ruta_partida_lookup_index IF NOT EXISTS
+FOR ()-[r:RUTA_PARTIDA]-() ON (r.id_partida, r.id_ruta);
+
+CREATE INDEX contagio_partida_index IF NOT EXISTS
+FOR ()-[c:CONTAGIO_A]-() ON (c.id_partida);

@@ -139,6 +139,7 @@ class EvolucionMutacionItemResponse(BaseModel):
     categoria: str
     dia: int = Field(ge=0)
     orden: int = Field(ge=1)
+    prerrequisitos: list[str] = Field(default_factory=list)
 
 
 class EvolucionEnfermedadResponse(BaseModel):

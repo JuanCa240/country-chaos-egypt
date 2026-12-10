@@ -81,32 +81,49 @@ def registrar_historial_ciudades_lote(
     registros: Sequence[dict[str, Any]],
     conn: psycopg.Connection[Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Inserta en una sola transacción el historial diario de múltiples ciudades.
+    """Inserta en una sola sentencia SQL el historial diario de multiples ciudades."""
+    dia_valido = _validar_entero_no_negativo(dia, "dia")
+    if not registros:
+        return []
 
-    Cada elemento de ``registros`` debe incluir ``ciudad_nombre`` (o ``id_ciudad``),
-    ``sanos``, ``infectados``, ``muertos`` y opcionalmente ``puntos_ganados``.
-    """
-    _validar_entero_no_negativo(dia, "dia")
-    resultados: list[dict[str, Any]] = []
-
-    with transaction(conn) as tx_conn:
-        for item in registros:
-            ciudad = item.get("ciudad_nombre") or item.get("id_ciudad")
-            if ciudad is None:
-                raise ValueError("Cada registro debe incluir 'ciudad_nombre' (o 'id_ciudad').")
-            fila = registrar_historial_ciudad(
-                id_partida=id_partida,
-                ciudad_nombre=ciudad,
-                dia=dia,
-                sanos=item["sanos"],
-                infectados=item["infectados"],
-                muertos=item["muertos"],
-                puntos_ganados=item.get("puntos_ganados", 0),
-                conn=tx_conn,
+    filas_params: list[Any] = []
+    placeholders: list[str] = []
+    for item in registros:
+        ciudad = item.get("ciudad_nombre") or item.get("id_ciudad")
+        if ciudad is None:
+            raise ValueError("Cada registro debe incluir 'ciudad_nombre' (o 'id_ciudad').")
+        filas_params.extend(
+            (
+                id_partida,
+                _validar_ciudad(ciudad),
+                dia_valido,
+                _validar_entero_no_negativo(item["sanos"], "sanos"),
+                _validar_entero_no_negativo(item["infectados"], "infectados"),
+                _validar_entero_no_negativo(item["muertos"], "muertos"),
+                _validar_entero_no_negativo(item.get("puntos_ganados", 0), "puntos_ganados"),
             )
-            resultados.append(fila)
+        )
+        placeholders.append("(%s, %s, %s, %s, %s, %s, %s)")
 
-    return resultados
+    query = f"""
+        INSERT INTO historial_diario_ciudad (
+            id_partida, ciudad_nombre, dia, sanos, infectados, muertos, puntos_ganados
+        )
+        VALUES {", ".join(placeholders)}
+        RETURNING
+            id_historial_diario_ciudad,
+            id_partida,
+            ciudad_nombre,
+            dia,
+            sanos,
+            infectados,
+            muertos,
+            puntos_ganados
+    """
+    with managed_connection(conn) as active_conn:
+        with active_conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(query, tuple(filas_params))
+            return [dict(row) for row in cur.fetchall()]
 
 
 def obtener_historial_ciudad_por_id(

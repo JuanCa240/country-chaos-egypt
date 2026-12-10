@@ -188,6 +188,11 @@
                         </li>
 
                         <li class="leyenda-item">
+                            <span class="leyenda-marcador leyenda-colapsada"></span>
+                            <span>Ciudad colapsada</span>
+                        </li>
+
+                        <li class="leyenda-item">
                             <span class="leyenda-marcador leyenda-seleccionada"></span>
                             <span>Ciudad seleccionada</span>
                         </li>
@@ -305,12 +310,21 @@
                     class="btn btn-secondary"
                     id="btn-volver-menu">
 
-                    Volver al menu
+                    Volver al menú
 
                 </button>
             </div>
         </section>
     </dialog>
+
+    <!-- Controles discretos de velocidad visibles solo al pasar el cursor abajo a la derecha -->
+    <div id="controles-velocidad-ocultos" class="controles-velocidad-ocultos" aria-label="Controles rápidos de velocidad">
+        <button type="button" class="btn-vel btn-vel-activa" data-velocidad="1" title="Velocidad normal (1x)">1x</button>
+        <button type="button" class="btn-vel" data-velocidad="3" title="Velocidad rápida (3x)">3x</button>
+        <button type="button" class="btn-vel" data-velocidad="5" title="Velocidad muy rápida (5x)">5x</button>
+        <button type="button" class="btn-vel" data-salto="5" title="Avanzar 5 días">+5d</button>
+        <button type="button" class="btn-vel" data-salto="10" title="Avanzar 10 días">+10d</button>
+    </div>
 
 </body>
 </html>

@@ -350,6 +350,307 @@ class TestBackendAPI(unittest.TestCase):
         status_400, _, _ = self._request("GET", "/api/ranking?tipo_agente=ALIEN")
         self.assertEqual(status_400, 400)
 
+    def test_05_partidas_completas_cuatro_agentes_hasta_cierre_natural(self) -> None:
+        """Simula los 4 agentes hasta VICTORIA o DERROTA verificando poblacion, rutas y evolucion."""
+        jugador_test = "TestBackendJugador_E2ECompleto"
+        self.jugadores_creados.add(jugador_test)
+
+        escenarios = (
+            ("VIRUS", "EGY_004"),
+            ("BACTERIA", "EGY_002"),
+            ("HONGO", "EGY_003"),
+            ("PARASITO", "EGY_009"),
+        )
+
+        for agente, ciudad_inicio in escenarios:
+            status_c, _, estado = self._request(
+                "POST",
+                "/api/partidas",
+                {
+                    "nombre_jugador": jugador_test,
+                    "nombre_enfermedad": f"E2E-{agente}",
+                    "tipo_agente": agente,
+                    "ciudad_paciente_cero": ciudad_inicio,
+                },
+            )
+            self.assertEqual(status_c, 201)
+            id_p = int(estado["partida"]["id_partida"])
+            id_e = int(estado["partida"]["id_enfermedad"])
+            self.partidas_creadas.append((id_p, id_e))
+
+            mutaciones_compradas = 0
+            for _ in range(70):
+                if estado["partida"]["estado_partida"] != "EN_CURSO":
+                    break
+
+                # Compra una mutacion disponible y pagable si hay saldo suficiente.
+                puntos = int(estado["indicadores"]["puntos"])
+                candidatas = [
+                    m for m in estado["mutaciones"]
+                    if m["estado"] == "DISPONIBLE" and int(m["costo"]) <= puntos
+                ]
+                if candidatas:
+                    candidatas.sort(key=lambda m: int(m["costo"]))
+                    status_buy, _, _ = self._request(
+                        "POST",
+                        f"/api/partidas/{id_p}/mutaciones",
+                        {"id_mutacion": candidatas[0]["id"]},
+                    )
+                    self.assertEqual(status_buy, 200)
+                    mutaciones_compradas += 1
+
+                status_a, _, estado = self._request(
+                    "POST",
+                    f"/api/partidas/{id_p}/avanzar-dia",
+                    {"dias": 5},
+                )
+                self.assertEqual(status_a, 200)
+
+            # Verifica cierre natural sin bucles infinitos.
+            estado_final = estado["partida"]["estado_partida"]
+            self.assertIn(
+                estado_final,
+                {"VICTORIA", "DERROTA"},
+                f"{agente} no finalizo en 350 dias (dia={estado['partida']['dia_actual']})",
+            )
+
+            # Verifica conservacion exacta de poblacion por ciudad y en indicadores globales.
+            ciudades = estado["ciudades"]
+            self.assertEqual(len(ciudades), 15)
+            suma_sanos = 0
+            suma_infectados = 0
+            suma_muertos = 0
+            for ciudad in ciudades:
+                sanos = int(ciudad["sanos"])
+                infectados = int(ciudad["infectados"])
+                muertos = int(ciudad["muertos"])
+                total = int(ciudad["poblacion"])
+                self.assertGreaterEqual(sanos, 0)
+                self.assertGreaterEqual(infectados, 0)
+                self.assertGreaterEqual(muertos, 0)
+                self.assertEqual(sanos + infectados + muertos, total)
+                suma_sanos += sanos
+                suma_infectados += infectados
+                suma_muertos += muertos
+
+            ind = estado["indicadores"]
+            self.assertEqual(int(ind["sanos"]), suma_sanos)
+            self.assertEqual(int(ind["infectados"]), suma_infectados)
+            self.assertEqual(int(ind["muertos"]), suma_muertos)
+            self.assertEqual(int(ind["poblacion"]), suma_sanos + suma_infectados + suma_muertos)
+
+            # Verifica respuesta autonoma de Egipto (alerta, noticias y cambios en rutas).
+            self.assertNotEqual(ind["nivel_alerta"], "NORMAL")
+            self.assertGreaterEqual(len(estado["noticias"]), 2)
+            rutas_modificadas = [
+                r for r in estado["rutas"]
+                if r["estado"] != "ABIERTA" or float(r["flujo"]) < float(r["flujo_base"])
+            ]
+            self.assertGreaterEqual(len(rutas_modificadas), 1)
+
+            # Verifica consistencia entre resumen final (PostgreSQL) y evolucion (Neo4j).
+            status_rf, _, resumen = self._request("GET", f"/api/partidas/{id_p}/resumen-final")
+            self.assertEqual(status_rf, 200)
+            self.assertEqual(resumen["estado_partida"], estado_final)
+            self.assertEqual(int(resumen["muertos"]), suma_muertos)
+            self.assertEqual(int(resumen["mutaciones_adquiridas"]), mutaciones_compradas)
+
+            status_ev, _, evolucion = self._request("GET", f"/api/partidas/{id_p}/evolucion")
+            self.assertEqual(status_ev, 200)
+            self.assertEqual(evolucion["tipo_agente"], agente)
+            self.assertEqual(len(evolucion["mutaciones"]), mutaciones_compradas)
+            self.assertIsInstance(evolucion["cadena_contagio"], list)
+            ordenes = [int(m["orden"]) for m in evolucion["mutaciones"]]
+            self.assertEqual(ordenes, sorted(ordenes))
+
+    def test_06_arbol_mutaciones_requiere_y_excluye_neo4j(self) -> None:
+        """Verifica desbloqueo por :REQUIERE y bloqueo mutuo por :EXCLUYE en Neo4j via API."""
+        jugador_test = "TestBackendJugador_ArbolMutaciones"
+        self.jugadores_creados.add(jugador_test)
+
+        status_c, _, estado = self._request(
+            "POST",
+            "/api/partidas",
+            {
+                "nombre_jugador": jugador_test,
+                "nombre_enfermedad": "E2E-ARBOL-VIR",
+                "tipo_agente": "VIRUS",
+                "ciudad_paciente_cero": "EGY_004",
+            },
+        )
+        self.assertEqual(status_c, 201)
+        id_p = int(estado["partida"]["id_partida"])
+        id_e = int(estado["partida"]["id_enfermedad"])
+        self.partidas_creadas.append((id_p, id_e))
+
+        def _mapa_estados() -> dict[str, str]:
+            st, _, lista = self._request("GET", f"/api/partidas/{id_p}/mutaciones")
+            self.assertEqual(st, 200)
+            return {m["id"]: m["estado"] for m in lista}
+
+        def _esperar_y_comprar(id_mut: str, costo_min: int) -> bool:
+            nonlocal estado
+            for _ in range(30):
+                if estado["partida"]["estado_partida"] != "EN_CURSO":
+                    return False
+                if int(estado["indicadores"]["puntos"]) >= costo_min:
+                    st_buy, _, _ = self._request(
+                        "POST",
+                        f"/api/partidas/{id_p}/mutaciones",
+                        {"id_mutacion": id_mut},
+                    )
+                    self.assertEqual(st_buy, 200)
+                    _, _, estado = self._request("GET", f"/api/partidas/{id_p}/estado")
+                    return True
+                _, _, estado = self._request(
+                    "POST",
+                    f"/api/partidas/{id_p}/avanzar-dia",
+                    {"dias": 2},
+                )
+            return False
+
+        # Al iniciar: VIR_INF_01 disponible; sus dependientes bloqueadas.
+        estados_ini = _mapa_estados()
+        self.assertEqual(estados_ini["VIR_INF_01"], "DISPONIBLE")
+        self.assertEqual(estados_ini["VIR_INF_02"], "BLOQUEADA")
+        self.assertEqual(estados_ini["VIR_INF_04"], "BLOQUEADA")
+
+        # Cadena :REQUIERE -> VIR_INF_01 desbloquea VIR_INF_02, y VIR_INF_02 desbloquea VIR_INF_04.
+        self.assertTrue(_esperar_y_comprar("VIR_INF_01", 12))
+        self.assertEqual(_mapa_estados()["VIR_INF_02"], "DISPONIBLE")
+
+        self.assertTrue(_esperar_y_comprar("VIR_INF_02", 16))
+        self.assertEqual(_mapa_estados()["VIR_INF_04"], "DISPONIBLE")
+
+        # Adquirir VIR_INF_04 (Portadores Asintomaticos) excluye VIR_LET_03 (Tormenta de Citoquinas).
+        self.assertTrue(_esperar_y_comprar("VIR_INF_04", 30))
+
+        # Aunque se adquieran los prerrequisitos de VIR_LET_03 (VIR_LET_01 y VIR_LET_02),
+        # VIR_LET_03 debe permanecer BLOQUEADA por la relacion :EXCLUYE en Neo4j.
+        self.assertTrue(_esperar_y_comprar("VIR_LET_01", 15))
+        self.assertTrue(_esperar_y_comprar("VIR_LET_02", 24))
+        estados_tras_excl = _mapa_estados()
+        self.assertEqual(estados_tras_excl["VIR_INF_04"], "ADQUIRIDA")
+        self.assertEqual(estados_tras_excl["VIR_LET_02"], "ADQUIRIDA")
+        self.assertEqual(estados_tras_excl["VIR_LET_04"], "DISPONIBLE")
+        self.assertEqual(estados_tras_excl["VIR_LET_03"], "BLOQUEADA")
+
+        status_excl, _, _ = self._request(
+            "POST",
+            f"/api/partidas/{id_p}/mutaciones",
+            {"id_mutacion": "VIR_LET_03"},
+        )
+        self.assertEqual(status_excl, 409)
+
+    def test_07_aislamiento_partidas_simultaneas_y_cache_redis(self) -> None:
+        """Comprueba aislamiento en PostgreSQL/Neo4j/Redis entre dos partidas simultaneas."""
+        jugador_test = "TestBackendJugador_Simultaneas"
+        self.jugadores_creados.add(jugador_test)
+
+        status_a, _, estado_a = self._request(
+            "POST",
+            "/api/partidas",
+            {
+                "nombre_jugador": jugador_test,
+                "nombre_enfermedad": "SIM-A-VIRUS",
+                "tipo_agente": "VIRUS",
+                "ciudad_paciente_cero": "EGY_004",
+            },
+        )
+        self.assertEqual(status_a, 201)
+        id_a = int(estado_a["partida"]["id_partida"])
+        self.partidas_creadas.append((id_a, int(estado_a["partida"]["id_enfermedad"])))
+
+        status_b, _, estado_b = self._request(
+            "POST",
+            "/api/partidas",
+            {
+                "nombre_jugador": jugador_test,
+                "nombre_enfermedad": "SIM-B-PARASITO",
+                "tipo_agente": "PARASITO",
+                "ciudad_paciente_cero": "EGY_012",
+            },
+        )
+        self.assertEqual(status_b, 201)
+        id_b = int(estado_b["partida"]["id_partida"])
+        self.partidas_creadas.append((id_b, int(estado_b["partida"]["id_enfermedad"])))
+
+        # Calienta y verifica HIT en cache de noticias y mutaciones para ambas partidas.
+        _, _, noticias_a_pre = self._request("GET", f"/api/partidas/{id_a}/noticias")
+        _, h_na_pre, _ = self._request("GET", f"/api/partidas/{id_a}/noticias")
+        self.assertEqual(h_na_pre.get("x-cache-hit"), "true")
+
+        _, _, noticias_b_pre = self._request("GET", f"/api/partidas/{id_b}/noticias")
+        _, h_nb_pre, _ = self._request("GET", f"/api/partidas/{id_b}/noticias")
+        self.assertEqual(h_nb_pre.get("x-cache-hit"), "true")
+
+        for pid in (id_a, id_b):
+            self._request("GET", f"/api/partidas/{pid}/mutaciones")
+            _, h_m2, _ = self._request("GET", f"/api/partidas/{pid}/mutaciones")
+            self.assertEqual(h_m2.get("x-cache-hit"), "true")
+
+        # Avanza 20 dias solo la partida A (genera noticias nuevas y puntos).
+        status_adv, _, estado_a_20 = self._request(
+            "POST",
+            f"/api/partidas/{id_a}/avanzar-dia",
+            {"dias": 20},
+        )
+        self.assertEqual(status_adv, 200)
+        self.assertGreater(estado_a_20["partida"]["dia_actual"], 0)
+
+        # Noticias de A reflejan el estado nuevo (no datos obsoletos); B mantiene cache HIT y dia 0.
+        _, _, noticias_a_post = self._request("GET", f"/api/partidas/{id_a}/noticias")
+        _, h_nb_post, noticias_b_post = self._request("GET", f"/api/partidas/{id_b}/noticias")
+        self.assertGreater(len(noticias_a_post), len(noticias_a_pre))
+        self.assertEqual(h_nb_post.get("x-cache-hit"), "true")
+        self.assertEqual(len(noticias_b_post), len(noticias_b_pre))
+
+        # Compra una mutacion en A y comprueba invalidacion selectiva de mutaciones solo en A.
+        estado_actual_a = estado_a_20
+        for _ in range(5):
+            if (
+                estado_actual_a["partida"]["estado_partida"] != "EN_CURSO"
+                or int(estado_actual_a["indicadores"]["puntos"]) >= 12
+            ):
+                break
+            _, _, estado_actual_a = self._request(
+                "POST",
+                f"/api/partidas/{id_a}/avanzar-dia",
+                {"dias": 5},
+            )
+
+        self.assertGreaterEqual(int(estado_actual_a["indicadores"]["puntos"]), 12)
+        status_buy_a, _, _ = self._request(
+            "POST",
+            f"/api/partidas/{id_a}/mutaciones",
+            {"id_mutacion": "VIR_INF_01"},
+        )
+        self.assertEqual(status_buy_a, 200)
+
+        _, h_ma_miss, _ = self._request("GET", f"/api/partidas/{id_a}/mutaciones")
+        _, h_ma_hit, _ = self._request("GET", f"/api/partidas/{id_a}/mutaciones")
+        _, h_mb_hit, _ = self._request("GET", f"/api/partidas/{id_b}/mutaciones")
+        self.assertEqual(h_ma_miss.get("x-cache-hit"), "false")
+        self.assertEqual(h_ma_hit.get("x-cache-hit"), "true")
+        self.assertEqual(h_mb_hit.get("x-cache-hit"), "true")
+
+        # Partida B debe mantenerse intacta en dia 0, sin mutaciones y con todas sus rutas abiertas.
+        status_b_chk, _, estado_b_chk = self._request("GET", f"/api/partidas/{id_b}/estado")
+        self.assertEqual(status_b_chk, 200)
+        self.assertEqual(estado_b_chk["partida"]["dia_actual"], 0)
+        self.assertEqual(estado_b_chk["indicadores"]["infectados"], 10)
+        self.assertTrue(
+            all(
+                r["estado"] == "ABIERTA" and float(r["flujo"]) == float(r["flujo_base"])
+                for r in estado_b_chk["rutas"]
+            )
+        )
+
+        status_ev_b, _, ev_b = self._request("GET", f"/api/partidas/{id_b}/evolucion")
+        self.assertEqual(status_ev_b, 200)
+        self.assertEqual(ev_b["mutaciones"], [])
+        self.assertEqual(ev_b["cadena_contagio"], [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
